@@ -48,10 +48,10 @@
     return L;
   }
   function usage(o, date) { const [a, b] = periodOf(o, date), ok = o.usedAt && o.usedAt >= a && o.usedAt <= b, bs = (o.buys || []).filter(x => x.date >= a && x.date <= b), s = r2((ok ? o.usedSpend : 0) + sum(bs, x => x.spend)), k = r2((ok ? o.usedBack : 0) + sum(bs, x => x.back)), n = (ok ? o.usedN : 0) + bs.length; return { spend: s, back: k, n, leftSpend: o.cap ? Math.max(0, r2(o.cap - s)) : null, leftBack: o.maxBack ? Math.max(0, r2(o.maxBack - k)) : null, leftN: o.type === "fixed" ? Math.max(0, (o.uses || 1) - n) : null }; }
-  const match = (o, cat, m) => !hit(o.exclude, m) && ((o.cats || []).includes("全部消费") || (o.cats || []).includes(cat) || hit(o.merchants, m));
+  const match = (o, cat, m, web) => !(o.where === "web" && web === false || o.where === "store" && web === true) && !hit(o.exclude, m) && ((o.cats || []).includes("全部消费") || (o.cats || []).includes(cat) || hit(o.merchants, m));
   const baseOf = (K, c) => { const t = K.cards.find(x => x.id === c.tpl); return t ? { base: t.base || 0, ftf: t.ftf || 0 } : { base: c.base || 0, ftf: c.ftf || 0 }; };
   function evalCard(S, K, c, q) {
-    const { cat, merchant, date } = q, amt = q.amount, parts = [], alloc = [], todo = [], near = [], { base, ftf } = baseOf(K, c), mine = rules(S, K, c).filter(o => live(o, date) && match(o, cat, merchant)), on = o => !o.needAct || o.activated;
+    const { cat, merchant, date } = q, amt = q.amount, parts = [], alloc = [], todo = [], near = [], { base, ftf } = baseOf(K, c), mine = rules(S, K, c).filter(o => live(o, date) && match(o, cat, merchant, q.web)), on = o => !o.needAct || o.activated;
     const calc = o => {
       if (o.minSpend && amt < o.minSpend) return { b: 0, s: 0, short: r2(o.minSpend - amt) }; const u = usage(o, date);
       if (o.type === "fixed") return u.leftN < 1 ? { b: 0, s: 0 } : { b: Math.min(o.fixed || 0, amt), s: amt };
@@ -69,16 +69,19 @@
     return { card: c, back, fee, final: r2(amt - back + fee), parts, alloc, miss, near, bonus: B };
   }
   // 卡组织：自己确认过的 > 目录里的 > 从卡名猜。sure=false 表示同一款卡发过几种，要看卡面
+  const isWeb = m => /\.com|online|官网|网购|网上|网店|amazon|亚马逊|ebay|temu|shein|chewy|doordash|grubhub|uber|lyft|优步|来福车|instacart|netflix|spotify|hulu|网飞|奈飞/i.test(m || "");
+  // 网上买时：百货、Target、Walmart 和认不出的店归“网购”；超市、会员店等仍按店的类别
+  const catOf = (m, web) => { const g = guess(alias(m)); return web && (m || "").trim() && (!g || g === "其他" || g === "百货") ? "网购" : web === false && g === "网购" ? "其他" : g; };
   const guessNet = t => /amex|american\s*express|运通/i.test(t) ? "Amex" : /visa/i.test(t) ? "Visa" : /master\s*card|万事达/i.test(t) ? "Mastercard" : /discover/i.test(t) ? "Discover" : /freedom\s*flex|double\s*cash|custom\s*cash|strata|paypal|apple\s*card/i.test(t) ? "Mastercard" : /freedom\s*unlimited|sapphire|active\s*cash|autograph|venture\s*x\b|amazon/i.test(t) ? "Visa" : "";
   const netOf = (K, c) => { const t = K.cards.find(x => x.id === c.tpl), debit = !!(t ? t.debit : c.debit || /debit|借记/i.test(c.name || "")); if (c.net) return { net: c.net, sure: true, debit }; if (t) return { net: t.net || guessNet(t.name + " " + t.issuer), sure: !t.netAsk && !!t.net, debit }; const g = guessNet((c.name || "") + " " + (c.issuer || "")); return { net: g, sure: !!g, debit }; };
   // 店家收不收：返回 no / ask / yes。Costco 门店和加油站的信用卡只收 Visa；官网另收 Mastercard
-  const takes = (K, c, merchant) => { if (!hit("Costco", merchant)) return "yes"; const { net, sure, debit } = netOf(K, c); if (net === "Amex") return "no"; if (debit) return "yes"; if (!net) return "ask"; const web = /\.com|online|官网|网购|网上/i.test(merchant), ok = net === "Visa" || web && net === "Mastercard"; return sure ? (ok ? "yes" : "no") : "ask"; };
+  const takes = (K, c, merchant, web = isWeb(merchant)) => { if (!hit("Costco", merchant)) return "yes"; const { net, sure, debit } = netOf(K, c); if (net === "Amex") return "no"; if (debit) return "yes"; if (!net) return "ask"; const ok = net === "Visa" || web && net === "Mastercard"; return sure ? (ok ? "yes" : "no") : "ask"; };
   function compare(S, K, ops) {
-    const P = []; ops.forEach((op, i) => { if (!(op.price > 0)) return; op = { ...op, shown: op.merchant, merchant: alias(op.merchant) }; const portal = r2(op.price * (op.portal || 0) / 100), can = new Map(S.cards.map(c => [c, takes(K, c, op.merchant)])), barred = S.cards.filter(c => can.get(c) === "no"), all = S.cards.filter(c => can.get(c) !== "no").map(c => { const e = evalCard(S, K, c, { ...op, amount: op.price }); return { ...e, ask: can.get(c) === "ask", portal, final: r2(e.final - portal), total: r2(e.back + portal) }; }).sort((a, b) => a.final - b.final || (a.ask ? 1 : 0) - (b.ask ? 1 : 0) || (b.bonus ? 1 : 0) - (a.bonus ? 1 : 0)); if (all.length) P.push({ i, op, best: all[0], all, barred }); });
+    const P = []; ops.forEach((op, i) => { if (!(op.price > 0)) return; op = { ...op, shown: op.merchant, merchant: alias(op.merchant), web: op.web ?? isWeb(op.merchant) }; const portal = r2(op.price * (op.portal || 0) / 100), can = new Map(S.cards.map(c => [c, takes(K, c, op.merchant, op.web)])), barred = S.cards.filter(c => can.get(c) === "no"), all = S.cards.filter(c => can.get(c) !== "no").map(c => { const e = evalCard(S, K, c, { ...op, amount: op.price }); return { ...e, ask: can.get(c) === "ask", portal, final: r2(e.final - portal), total: r2(e.back + portal) }; }).sort((a, b) => a.final - b.final || (a.ask ? 1 : 0) - (b.ask ? 1 : 0) || (b.bonus ? 1 : 0) - (a.bonus ? 1 : 0)); if (all.length) P.push({ i, op, best: all[0], all, barred }); });
     return P.sort((a, b) => a.best.final - b.best.final);
   }
   // 一笔消费实际用某张卡时的返现;编辑旧记录时不把它自己算进已用额度
-  function evalBuy(S, K, b) { const c = S.cards.find(x => x.id === b.cardId); if (!c || !(b.amount > 0)) return { back: 0, alloc: [] }; const T = { ...S, buys: (S.buys || []).filter(x => x.id !== b.id) }, e = evalCard(T, K, c, { cat: b.cat, merchant: alias(b.merchant), amount: b.amount, date: b.date, foreign: b.foreign }); return { back: e.back, fee: e.fee, alloc: e.alloc.filter(a => a.o.cap || a.o.maxBack || a.o.type === "fixed").map(a => ({ id: a.o.id, spend: a.spend, back: a.back })) }; }
+  function evalBuy(S, K, b) { const c = S.cards.find(x => x.id === b.cardId); if (!c || !(b.amount > 0)) return { back: 0, alloc: [] }; const T = { ...S, buys: (S.buys || []).filter(x => x.id !== b.id) }, e = evalCard(T, K, c, { cat: b.cat, merchant: alias(b.merchant), amount: b.amount, date: b.date, foreign: b.foreign, web: b.web }); return { back: e.back, fee: e.fee, alloc: e.alloc.filter(a => a.o.cap || a.o.maxBack || a.o.type === "fixed").map(a => ({ id: a.o.id, spend: a.spend, back: a.back })) }; }
   function monthOf(S, ym) { const L = (S.buys || []).filter(b => b.date.slice(0, 7) === ym), ok = L.filter(b => !b.refunded), by = f => { const m = {}; for (const b of ok) { const k = f(b); m[k] = r2((m[k] || 0) + b.amount); } return Object.entries(m).sort((a, b) => b[1] - a[1]); }; return { list: L, spend: r2(sum(ok, b => b.amount)), back: r2(sum(ok, b => (b.back || 0) + (b.portal || 0))), cats: by(b => b.cat), cards: by(b => b.cardId || "") }; }
   /* 文字识别 */
   const MON = { jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, oct: 10, nov: 11, dec: 12 };
@@ -95,14 +98,15 @@
       else if ((m = l.match(/\$(\d+(?:\.\d\d)?)\s*(?:cash\s*)?(?:back|statement\s*credit)(?:.{0,20}\$(\d+(?:\.\d\d)?))?/i))) o = { type: "fixed", fixed: num(m[1]), minSpend: m[2] ? num(m[2]) : null };
       const ms = !o && cur && !cur.minSpend && l.match(/(?:spend|minimum|min\.?|purchase)\D{0,14}\$(\d[\d,]*(?:\.\d\d)?)/i); if (ms) { cur.minSpend = num(ms[1]); continue; }
       const e = exp(l), cap = l.match(/(?:up\s*to|max(?:imum)?(?:\s*of)?|最高)\s*\$?(\d[\d,]*(?:\.\d\d)?)/i);
-      if (o) { const own = tidy(l.slice(0, m.index).replace(/(earn|get|enjoy|up to)\s*$/i, "")); cur = { merchants: own && alpha(own) > 2 ? own : name, low: [], ...o }; if (!cur.merchants) cur.low.push("商家"); out.push(cur); name = ""; }
+      if (o) { const own = tidy(l.slice(0, m.index).replace(/(earn|get|enjoy|up to)\s*$/i, "")); cur = { merchants: own && alpha(own) > 2 && !(name && key(own).endsWith(key(name))) ? own : name, low: [], ...o }; if (!cur.merchants) cur.low.push("商家"); out.push(cur); name = ""; }
       if (cap && cur && !(o && o.type === "fixed")) cur.maxBack = num(cap[1]);
       if (e && cur && !cur.end) cur.end = e;
+      if (cur && /online\s*only|only\s*online|仅限(?:网上|线上|官网)/i.test(l)) cur.where = "web"; else if (cur && /in[- ]?stores?\s*only|only\s*in[- ]?store|仅限(?:门店|店内)/i.test(l)) cur.where = "store";
       if (/\b(added|activated)\b|已激活|已添加/i.test(l) && cur) cur.activated = true;
       if (!o && !e && !cap) { const t = tidy(l); if (alpha(t) > 1 && !/^(add(ed)?( to card)?|activated?|new|expir.*|all offers|offers.*|see .*|view .*|online|in[- ]?store.*|details|terms.*)$/i.test(t)) name = t; }
     }
     out.forEach(o => { if (!o.end) o.low.push("有效期"); }); return out;
   }
-  const E = { netOf, guessNet, takes, CATS, alias, say, bonusLeft, evalBuy, monthOf, r2, iso, dt, days, num, usd, m0, key, hit, guess, periodOf, live, rules, usage, baseOf, evalCard, compare, findDate, parseOffers };
+  const E = { isWeb, catOf, netOf, guessNet, takes, CATS, alias, say, bonusLeft, evalBuy, monthOf, r2, iso, dt, days, num, usd, m0, key, hit, guess, periodOf, live, rules, usage, baseOf, evalCard, compare, findDate, parseOffers };
   g.Engine = E; if (typeof module !== "undefined") module.exports = E;
 })(typeof self !== "undefined" ? self : globalThis);

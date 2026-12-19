@@ -1,22 +1,21 @@
 {
  "v": 1,
- "at": "2026-12-19T22:21:55.333Z",
+ "at": "2026-12-19T22:26:15.453Z",
  "status": [
   {
    "name": "Doctor of Credit",
    "ok": true,
-   "at": "2026-12-19T22:21:55.333Z"
+   "at": "2026-12-19T22:26:15.453Z"
   },
   {
    "name": "Frequent Miler",
    "ok": true,
-   "at": "2026-12-19T22:21:55.333Z"
+   "at": "2026-12-19T22:26:15.453Z"
   },
   {
    "name": "Chase 季度公告",
-   "ok": false,
-   "at": "",
-   "why": "公告标题不是预期的写法"
+   "ok": true,
+   "at": "2026-12-19T22:26:15.453Z"
   }
  ],
  "quarters": [
@@ -43,6 +42,30 @@
    "src": "https://media.chase.com/news/chase-freedom-2027-q1-categories",
    "srcName": "Chase",
    "checked": "2026-12-19"
+  },
+  {
+   "key": "chase-2026q4",
+   "tpl": [
+    "cff",
+    "cf"
+   ],
+   "name": "第四季：超市、餐饮、American Red Cross",
+   "cats": [
+    "超市",
+    "餐饮"
+   ],
+   "merchants": "American Red Cross",
+   "exclude": "Walmart, Target",
+   "rate": 4,
+   "mode": "add",
+   "cap": 1500,
+   "start": "2026-10-01",
+   "end": "2026-12-31",
+   "actBy": "2026-12-14",
+   "note": "共 5%。自动读自 Chase 公告，细则以公告为准。",
+   "src": "https://media.chase.com/news/chase-freedom-2026-q4-categories",
+   "srcName": "Chase",
+   "checked": "2026-12-19"
   }
  ],
  "leads": [
@@ -51,7 +74,7 @@
    "banks": [
     "Amex"
    ],
-   "merchants": "",
+   "merchants": "Air France/KLM",
    "type": "fixed",
    "fixed": 150,
    "minSpend": 1500,
@@ -67,7 +90,7 @@
    "banks": [
     "Capital One"
    ],
-   "merchants": "",
+   "merchants": "Get Your Guide",
    "type": "percent",
    "rate": 30,
    "end": "",

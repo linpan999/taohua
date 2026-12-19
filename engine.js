@@ -1,0 +1,104 @@
+// 返现计算与 offer 文字解析。只认识:卡片型号、公开规则、手动录入的优惠。
+(function (g) {
+  const CATS = ["餐饮", "超市", "网购", "加油", "药店", "打车", "公共交通", "流媒体", "娱乐", "家装", "百货", "批发会员店", "旅行", "发卡行平台订旅行", "水电网", "其他"];
+  const r2 = n => Math.round((n + Number.EPSILON) * 100) / 100, sum = (a, f) => a.reduce((s, x) => s + f(x), 0), pad = n => String(n).padStart(2, "0");
+  const iso = d => d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()), dt = s => { const [y, m, d] = s.split("-").map(Number); return new Date(y, m - 1, d); }, days = (a, b) => Math.round((dt(b) - dt(a)) / 864e5), endM = ym => { const [y, m] = ym.split("-").map(Number); return iso(new Date(y, m, 0)); };
+  const num = v => { if (v == null || v === "") return null; if (typeof v === "number") return isFinite(v) ? v : null; const n = parseFloat(String(v).replace(/[,$¥\s%]/g, "")); return isFinite(n) ? n : null; };
+  const usd = n => (n < 0 ? "-" : "") + "$" + Math.abs(n).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }), m0 = n => Number.isInteger(n) ? "$" + n.toLocaleString("en-US") : usd(n);
+  const key = s => (s || "").toLowerCase().replace(/[^a-z0-9\u4e00-\u9fff]/g, ""), words = s => (s || "").split(/[,,、;;\n]/).map(key).filter(Boolean);
+  const hit = (list, m) => { const k = key(m); return !!k && words(list).some(w => k.includes(w) || (k.length > 3 && k.length >= w.length * .75 && w.startsWith(k))); };
+  const KNOWN = [[/costco|bj'?s|sam'?s\s*club/i, "批发会员店"], [/uber\s*eats|doordash|grubhub|chowbus|fantuan|hungry\s*panda/i, "餐饮"], [/whole\s*foods|trader\s*joe|wegmans|hannaford|price\s*chopper|market\s*32|shoprite|stop\s*&?\s*shop|aldi\b|kroger|safeway|publix|h\s?mart|ranch|weee|supermarket|grocery|超市|买菜/i, "超市"], [/walmart|target\b/i, "其他"], [/amazon|ebay|temu|best\s*buy|chewy|apple\s*store|lululemon|\.com/i, "网购"], [/macy|nordstrom|kohl|jcpenney|bloomingdale|marshalls|tj\s*maxx/i, "百货"], [/cvs|walgreens|rite\s*aid|pharmacy|药/i, "药店"], [/home\s*depot|lowe'?s|ace\s*hardware/i, "家装"], [/netflix|spotify|hulu|disney|youtube|peacock|paramount|hbo/i, "流媒体"], [/uber|lyft/i, "打车"], [/cdta|\bmta\b|amtrak|metro|transit/i, "公共交通"], [/shell|exxon|mobil\b|sunoco|stewart'?s|speedway|\bbp\b|chevron|加油/i, "加油"], [/delta|united|jetblue|southwest|airlines?|airbnb|hotel|marriott|hilton|hyatt|expedia|booking/i, "旅行"], [/starbucks|dunkin|mcdonald|chipotle|panera|subway|restaurant|cafe|café|coffee|pizza|sushi|noodle|bakery|grill|boba|餐|饭|咖啡|奶茶/i, "餐饮"], [/national\s*grid|verizon|t-?mobile|at&t|spectrum|xfinity|electric|utility/i, "水电网"], [/cinema|regal|amc\b|theat|ticketmaster|museum|电影/i, "娱乐"]];
+  // 中文店名 -> 规则里用的英文名
+  const ALIAS = [[/好市多|开市客/, "Costco"], [/亚马逊/, "Amazon"], [/沃尔玛/, "Walmart"], [/塔吉特/, "Target"], [/全食(超市)?/, "Whole Foods"], [/缺德舅|乔氏(超市)?|乔之家/, "Trader Joe's"], [/奥乐齐|阿尔迪/, "Aldi"], [/百思买/, "Best Buy"], [/家得宝/, "Home Depot"], [/劳氏/, "Lowe's"], [/星巴克/, "Starbucks"], [/麦当劳/, "McDonald's"], [/唐恩都乐|邓肯/, "Dunkin"], [/优步/, "Uber"], [/来福车/, "Lyft"], [/沃尔格林/, "Walgreens"], [/梅西百货?/, "Macy's"], [/网飞|奈飞/, "Netflix"], [/壳牌/, "Shell"], [/埃克森/, "Exxon"], [/韩亚龙|H\s?mart/i, "H Mart"], [/大华超市|九九大华/, "99 Ranch"]];
+  const alias = m => { let t = m || ""; for (const [re, n] of ALIAS) t = t.replace(re, n); return t; };
+  const D = { 零: 0, 〇: 0, 一: 1, 二: 2, 两: 2, 三: 3, 四: 4, 五: 5, 六: 6, 七: 7, 八: 8, 九: 9 }, U = { 十: 10, 百: 100, 千: 1000 };
+  function cn(s) { if (!s) return null; if (/^[零〇一二两三四五六七八九]+$/.test(s)) return +[...s].map(c => D[c]).join(""); let t = 0, w = 0, n = 0, last = 1, zero = false; for (const c of s) { if (c === "万") { t += (w + n) * 10000; w = n = 0; last = 10000; } else if (U[c]) { w += (n || 1) * U[c]; n = 0; last = U[c]; zero = false; } else { n = D[c]; if (!n) zero = true; } } return t + w + (n && last >= 100 && !zero ? n * last / 10 : n); }
+  const CN = "[零〇一二两三四五六七八九十百千万]+";
+  // 把一句话拆成商家和价格。voice=true 时,句末没有单位的数字也当作价格
+  function say(text, voice) {
+    let s = alias(text).replace(/[，。！？!?]/g, " ").replace(/(\d),(?=\d{3})/g, "$1").trim(), price = null, m; const one = x => x == null ? 0 : /\d/.test(x) ? +x : D[x] || 0;
+    const take = v => { price = r2(v); s = s.slice(0, m.index) + " " + s.slice(m.index + m[0].length); }, N = `(?:\\d+(?:\\.\\d+)?|${CN})`, val = x => /\d/.test(x) ? +x : cn(x);
+    if ((m = s.match(new RegExp(`(${N})\\s*(?:块钱?|元|刀)\\s*(?:(\\d{2})(?!\\d)|([\\d零一二三四五六七八九])\\s*(?:毛|角)?\\s*(?:([\\d零一二三四五六七八九])\\s*分?)?)?`)))) take(val(m[1]) + (m[2] ? +m[2] / 100 : one(m[3]) / 10 + one(m[4]) / 100));
+    else if ((m = s.match(/(\d+)\s*dollars?\s*(?:and\s*)?(\d{1,2})\s*cents?/i))) take(+m[1] + +m[2] / 100);
+    else if ((m = s.match(new RegExp(`(${CN})点(${CN})\\s*(?:美元|美金)?`)))) take(parseFloat(cn(m[1]) + "." + [...m[2]].map(c => D[c]).join("")));
+    else if ((m = s.match(new RegExp(`(${N})\\s*(?:美元|美金|dollars?|bucks|usd)`, "i"))) || (m = s.match(/\$\s*(\d+(?:\.\d+)?)/))) take(val(m[1]));
+    else if (voice && !/forever\s*21$/i.test(s) && ((m = s.match(/(?:^|\s)(\d+(?:\.\d+)?)\s*$/)) || (m = s.match(new RegExp(`(${CN})\\s*$`))))) take(val(m[1]));
+    s = s.replace(/^\s*(?:我|今天|刚刚?|想|要|准备|打算|在|去|到|从|用|i|at|from|to|went|spent|spend|going|buy|bought|shopping)(?:\s+|(?=[\u4e00-\u9fffA-Z]))/i, "");
+    for (let i = 0; i < 5; i++) s = s.replace(/^\s*(?:我|今天|刚刚?|想|要|准备|打算|在|去|到|从)\s*/, "").replace(/^\s*(?:i|at|from|to|went|spent|spend|going|buy|bought|shopping|in|on)\s+/i, "").replace(/\s*(?:买了?|花了?|消费|一共|总共|大概|大约|差不多|的?东西|购物|付了?|的|了|for|about|around|spent|at)\s*$/i, "");
+    return { merchant: s.replace(/\s+/g, " ").trim(), price: price > 0 ? price : null };
+  }
+  const guess = m => { for (const [re, c] of KNOWN) if (re.test(m || "")) return c; return null; };
+  function periodOf(o, date) {
+    const y = date.slice(0, 4), q = Math.ceil(+date.slice(5, 7) / 3); let a = "0000-00-00", b = "9999-99-99";
+    if (o.period === "month") { a = date.slice(0, 7) + "-01"; b = endM(date.slice(0, 7)); } if (o.period === "quarter") { a = y + "-" + pad(q * 3 - 2) + "-01"; b = endM(y + "-" + pad(q * 3)); } if (o.period === "year") { a = y + "-01-01"; b = y + "-12-31"; }
+    return [o.start && o.start > a ? o.start : a, o.end && o.end < b ? o.end : b];
+  }
+  const live = (o, date) => (!o.start || o.start <= date) && (!o.end || o.end >= date);
+  // 一张卡的全部规则 = 公开常驻 + 公开季度 + 公开商家活动 + 我的专属优惠,并合上我标记的激活与已用额度
+  // 账本里的消费会自动占用额度;手动填过“已用额度”后,只累加之后记的账
+  const buysOf = (S, id, since) => (S.buys || []).filter(b => !b.refunded && (b.at || 0) > (since || 0)).flatMap(b => (b.alloc || []).filter(a => a.id === id).map(a => ({ date: b.date, spend: a.spend, back: a.back })));
+  const bonusLeft = (S, c) => c.bonusLeft > 0 ? Math.max(0, r2(c.bonusLeft - sum((S.buys || []).filter(b => b.cardId === c.id && !b.refunded && (b.at || 0) > (c.bonusAt || 0) && (!c.bonusBy || b.date <= c.bonusBy)), b => b.amount))) : 0;
+  function rules(S, K, c) {
+    const L = [], act = k => S.acts[c.id + "~" + k] || {}, add = (o, kind, k) => { const a = act(k); L.push({ ...o, id: c.id + "~" + k, key: k, kind, cardId: c.id, buys: buysOf(S, c.id + "~" + k, a.setAt), type: o.type || "percent", activated: !!a.on, usedSpend: a.usedSpend || 0, usedBack: a.usedBack || 0, usedN: a.usedN || 0, usedAt: a.usedAt, cats: o.pick ? (a.pick ? [a.pick] : []) : o.cats || [], picked: a.pick }); };
+    const t = K.cards.find(x => x.id === c.tpl); if (t) for (const p of t.perm || []) add({ mode: "total", src: t.src, srcName: t.srcName, checked: t.checked, ...p }, "perm", "perm-" + p.key);
+    for (const q of K.quarters) if ((q.tpl || []).includes(c.tpl)) add({ ...q, needAct: true }, "quarter", q.key);
+    for (const q of S.qs || []) if ((q.tpl || []).includes(c.tpl) && !K.quarters.some(k => k.start === q.start && k.tpl.includes(c.tpl))) add({ ...q, needAct: true }, "quarter", "q-" + q.id);
+    const iss = t ? t.issuer : c.issuer; for (const d of K.deals) if (d.tpl ? d.tpl.includes(c.tpl) : (d.issuers || []).includes(iss)) add({ ...d, needAct: true, name: d.name || d.merchants }, "deal", d.key);
+    for (const o of S.offers) if (o.cardId === c.id) { const a = act("my-" + o.id); L.push({ ...o, buys: buysOf(S, c.id + "~my-" + o.id, a.setAt), id: c.id + "~my-" + o.id, key: "my-" + o.id, offerId: o.id, kind: o.kind === "perm" ? "perm" : "private", mode: "total", needAct: o.kind !== "perm" && o.needAct !== false, activated: !!o.activated, usedSpend: a.usedSpend || 0, usedBack: a.usedBack || 0, usedN: a.usedN || 0, usedAt: a.usedAt }); }
+    return L;
+  }
+  function usage(o, date) { const [a, b] = periodOf(o, date), ok = o.usedAt && o.usedAt >= a && o.usedAt <= b, bs = (o.buys || []).filter(x => x.date >= a && x.date <= b), s = r2((ok ? o.usedSpend : 0) + sum(bs, x => x.spend)), k = r2((ok ? o.usedBack : 0) + sum(bs, x => x.back)), n = (ok ? o.usedN : 0) + bs.length; return { spend: s, back: k, n, leftSpend: o.cap ? Math.max(0, r2(o.cap - s)) : null, leftBack: o.maxBack ? Math.max(0, r2(o.maxBack - k)) : null, leftN: o.type === "fixed" ? Math.max(0, (o.uses || 1) - n) : null }; }
+  const match = (o, cat, m) => !hit(o.exclude, m) && ((o.cats || []).includes("全部消费") || (o.cats || []).includes(cat) || hit(o.merchants, m));
+  const baseOf = (K, c) => { const t = K.cards.find(x => x.id === c.tpl); return t ? { base: t.base || 0, ftf: t.ftf || 0 } : { base: c.base || 0, ftf: c.ftf || 0 }; };
+  function evalCard(S, K, c, q) {
+    const { cat, merchant, date } = q, amt = q.amount, parts = [], alloc = [], todo = [], near = [], { base, ftf } = baseOf(K, c), mine = rules(S, K, c).filter(o => live(o, date) && match(o, cat, merchant)), on = o => !o.needAct || o.activated;
+    const calc = o => {
+      if (o.minSpend && amt < o.minSpend) return { b: 0, s: 0, short: r2(o.minSpend - amt) }; const u = usage(o, date);
+      if (o.type === "fixed") return u.leftN < 1 ? { b: 0, s: 0 } : { b: Math.min(o.fixed || 0, amt), s: amt };
+      let s = u.leftSpend == null ? amt : Math.min(amt, u.leftSpend), b = s * (o.rate || 0) / 100; if (u.leftBack != null && b > u.leftBack) { b = u.leftBack; s = o.rate ? b / o.rate * 100 : 0; } return { s: r2(s), b: r2(b), capped: s < amt - .005 };
+    };
+    const baseAll = r2(amt * base / 100); let best = null, back;
+    for (const o of mine.filter(o => (o.kind === "perm" || o.kind === "quarter") && o.mode !== "add")) { const x = calc(o), e = { o, x, all: r2(x.b + (amt - x.s) * base / 100) }; if (on(o)) { if (!best || e.all > best.all) best = e; } else todo.push(e); }
+    if (best && best.all > baseAll) { back = best.all; alloc.push({ o: best.o, spend: best.x.s, back: best.x.b }); parts.push([best.o.name + " " + best.o.rate + "%", best.x.b]); if (best.x.capped) parts.push([`超出上限的 ${usd(amt - best.x.s)} 按 ${base}%`, r2((amt - best.x.s) * base / 100)]); } else { back = baseAll; parts.push([`基础返现 ${base}%`, baseAll]); }
+    for (const o of mine.filter(o => o.kind === "quarter" && o.mode === "add")) { const x = calc(o); if (!on(o)) { todo.push({ o, x, add: x.b }); continue; } if (x.b > 0) { back += x.b; alloc.push({ o, spend: x.s, back: x.b }); parts.push([`${o.name} 再加 ${o.rate}%`, x.b]); } }
+    let bp = null; for (const o of mine.filter(o => o.kind === "private" || o.kind === "deal")) { const x = calc(o); if (x.short) near.push({ o, short: x.short }); if (!on(o)) { todo.push({ o, x, add: x.b }); continue; } if (x.b > 0 && (!bp || x.b > bp.x.b)) bp = { o, x }; }
+    if (bp) { back += bp.x.b; alloc.push({ o: bp.o, spend: bp.x.s, back: bp.x.b }); parts.push([(bp.o.kind === "private" ? "专属优惠 " : "商家活动 ") + (bp.o.name || bp.o.merchants), bp.x.b]); }
+    back = r2(Math.min(back, amt)); const miss = todo.map(t => ({ o: t.o, more: r2(t.add != null ? ((t.o.kind === "private" || t.o.kind === "deal") && bp ? t.add - bp.x.b : t.add) : t.all - Math.max(baseAll, best ? best.all : 0)) })).filter(t => t.more > .005);
+    const fee = q.foreign ? r2(amt * ftf / 100) : 0; if (fee) parts.push([`境外手续费 ${ftf}%`, -fee]);
+    const bl = bonusLeft(S, c), B = c.bonus && bl > 0 && (!c.bonusBy || c.bonusBy >= date) ? { amount: c.bonus, left: bl, by: c.bonusBy, done: amt >= bl } : null;
+    return { card: c, back, fee, final: r2(amt - back + fee), parts, alloc, miss, near, bonus: B };
+  }
+  function compare(S, K, ops) {
+    const no = (c, op) => hit('Costco', op.merchant) && ((K.cards.find(t => t.id === c.tpl) || c).issuer || '').match(/amex|american express/i); // Costco 不收 Amex
+    const P = []; ops.forEach((op, i) => { if (!(op.price > 0)) return; op = { ...op, shown: op.merchant, merchant: alias(op.merchant) }; const portal = r2(op.price * (op.portal || 0) / 100), all = S.cards.filter(c => !no(c, op)).map(c => { const e = evalCard(S, K, c, { ...op, amount: op.price }); return { ...e, portal, final: r2(e.final - portal), total: r2(e.back + portal) }; }).sort((a, b) => a.final - b.final || (b.bonus ? 1 : 0) - (a.bonus ? 1 : 0)); if (all.length) P.push({ i, op, best: all[0], all }); });
+    return P.sort((a, b) => a.best.final - b.best.final);
+  }
+  // 一笔消费实际用某张卡时的返现;编辑旧记录时不把它自己算进已用额度
+  function evalBuy(S, K, b) { const c = S.cards.find(x => x.id === b.cardId); if (!c || !(b.amount > 0)) return { back: 0, alloc: [] }; const T = { ...S, buys: (S.buys || []).filter(x => x.id !== b.id) }, e = evalCard(T, K, c, { cat: b.cat, merchant: alias(b.merchant), amount: b.amount, date: b.date, foreign: b.foreign }); return { back: e.back, fee: e.fee, alloc: e.alloc.filter(a => a.o.cap || a.o.maxBack || a.o.type === "fixed").map(a => ({ id: a.o.id, spend: a.spend, back: a.back })) }; }
+  function monthOf(S, ym) { const L = (S.buys || []).filter(b => b.date.slice(0, 7) === ym), ok = L.filter(b => !b.refunded), by = f => { const m = {}; for (const b of ok) { const k = f(b); m[k] = r2((m[k] || 0) + b.amount); } return Object.entries(m).sort((a, b) => b[1] - a[1]); }; return { list: L, spend: r2(sum(ok, b => b.amount)), back: r2(sum(ok, b => (b.back || 0) + (b.portal || 0))), cats: by(b => b.cat), cards: by(b => b.cardId || "") }; }
+  /* 文字识别 */
+  const MON = { jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, oct: 10, nov: 11, dec: 12 };
+  const DRE = [[/(20\d\d)\s*[-\/.年]\s*(\d{1,2})\s*[-\/.月]\s*(\d{1,2})/, m => [+m[1], +m[2], +m[3]]], [/\b(\d{1,2})[\/\-.](\d{1,2})[\/\-.](20\d\d|\d\d)\b/, m => [+m[3] < 100 ? 2000 + +m[3] : +m[3], +m[1], +m[2]]], [/\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*[.\-]?\s*(\d{1,2})(?:st|nd|rd|th)?(?:\s*[,\-]?\s*(20\d\d))?/i, m => [m[3] ? +m[3] : 0, MON[m[1].toLowerCase()], +m[2]]], [/(\d{1,2})\s*月\s*(\d{1,2})\s*日?/, m => [0, +m[1], +m[2]]], [/(?:^|\s)(\d{1,2})\/(\d{1,2})(?=\s|$)/, m => [0, +m[1], +m[2]]]];
+  function findDate(s, now) { for (const [re, f] of DRE) { const m = s.match(re); if (!m) continue; let [y, mo, d] = f(m); if (mo < 1 || mo > 12 || d < 1 || d > 31) continue; if (!y) { y = +now.slice(0, 4); if (y + "-" + pad(mo) + "-" + pad(d) < now) y++; } const x = new Date(y, mo - 1, d); if (x.getMonth() === mo - 1) return { date: iso(x) }; } return null; }
+  const clean = t => t.replace(/\r/g, "").replace(/[’‘]/g, "'").split("\n").map(l => l.replace(/\s+/g, " ").trim()).filter(Boolean), alpha = s => (s.match(/[A-Za-z\u4e00-\u9fff]/g) || []).length, tidy = s => s.replace(/[|»>•·~_=*]+/g, " ").replace(/^[\W\d_]+(?=[A-Za-z\u4e00-\u9fff])/, "").replace(/\s+/g, " ").replace(/[\s\-–,.:$]+$/, "").trim();
+  function parseOffers(text, now) {
+    const L = clean(text), out = []; let name = "", cur = null;
+    const exp = l => { let m; if (/exp|end|valid|through|until|thru|截止|有效|到期/i.test(l)) { const d = findDate(l, now); if (d) return d.date; } if ((m = l.match(/(\d+)\s*(?:d\b|days?)\s*(?:left|remaining)?/i)) || (m = l.match(/剩\s*(\d+)\s*天/))) { const d = dt(now); d.setDate(d.getDate() + +m[1]); return iso(d); } return null; };
+    for (const l of L) {
+      let m, o = null;
+      if ((m = l.match(/(?:spend|purchase\s*of|满)\s*\$?(\d[\d,]*(?:\.\d\d)?)(?:\s*or\s*more)?.{0,40}?(?:earn|get|receive|back|返|减)\D{0,8}?\$?(\d[\d,]*(?:\.\d\d)?)(\s*%)?/i))) o = m[3] ? { type: "percent", rate: num(m[2]), minSpend: num(m[1]) } : { type: "fixed", minSpend: num(m[1]), fixed: num(m[2]) };
+      else if ((m = l.match(/(\d{1,2}(?:\.\d+)?)\s*%\s*(?:cash\s*)?(?:back|off|返|statement)/i)) || (m = l.match(/返(?:现)?\s*(\d{1,2}(?:\.\d+)?)\s*%/))) o = { type: "percent", rate: num(m[1]) };
+      else if ((m = l.match(/\$(\d+(?:\.\d\d)?)\s*(?:cash\s*)?(?:back|statement\s*credit)(?:.{0,20}\$(\d+(?:\.\d\d)?))?/i))) o = { type: "fixed", fixed: num(m[1]), minSpend: m[2] ? num(m[2]) : null };
+      const ms = !o && cur && !cur.minSpend && l.match(/(?:spend|minimum|min\.?|purchase)\D{0,14}\$(\d[\d,]*(?:\.\d\d)?)/i); if (ms) { cur.minSpend = num(ms[1]); continue; }
+      const e = exp(l), cap = l.match(/(?:up\s*to|max(?:imum)?(?:\s*of)?|最高)\s*\$?(\d[\d,]*(?:\.\d\d)?)/i);
+      if (o) { const own = tidy(l.slice(0, m.index).replace(/(earn|get|enjoy|up to)\s*$/i, "")); cur = { merchants: own && alpha(own) > 2 ? own : name, low: [], ...o }; if (!cur.merchants) cur.low.push("商家"); out.push(cur); name = ""; }
+      if (cap && cur && !(o && o.type === "fixed")) cur.maxBack = num(cap[1]);
+      if (e && cur && !cur.end) cur.end = e;
+      if (/\b(added|activated)\b|已激活|已添加/i.test(l) && cur) cur.activated = true;
+      if (!o && !e && !cap) { const t = tidy(l); if (alpha(t) > 1 && !/^(add(ed)?( to card)?|activated?|new|expir.*|all offers|offers.*|see .*|view .*|online|in[- ]?store.*|details|terms.*)$/i.test(t)) name = t; }
+    }
+    out.forEach(o => { if (!o.end) o.low.push("有效期"); }); return out;
+  }
+  const E = { CATS, alias, say, bonusLeft, evalBuy, monthOf, r2, iso, dt, days, num, usd, m0, key, hit, guess, periodOf, live, rules, usage, baseOf, evalCard, compare, findDate, parseOffers };
+  g.Engine = E; if (typeof module !== "undefined") module.exports = E;
+})(typeof self !== "undefined" ? self : globalThis);

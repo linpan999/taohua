@@ -68,9 +68,13 @@
     const bl = bonusLeft(S, c), B = c.bonus && bl > 0 && (!c.bonusBy || c.bonusBy >= date) ? { amount: c.bonus, left: bl, by: c.bonusBy, done: amt >= bl } : null;
     return { card: c, back, fee, final: r2(amt - back + fee), parts, alloc, miss, near, bonus: B };
   }
+  // 卡组织：自己确认过的 > 目录里的 > 从卡名猜。sure=false 表示同一款卡发过几种，要看卡面
+  const guessNet = t => /amex|american\s*express|运通/i.test(t) ? "Amex" : /visa/i.test(t) ? "Visa" : /master\s*card|万事达/i.test(t) ? "Mastercard" : /discover/i.test(t) ? "Discover" : /freedom\s*flex|double\s*cash|custom\s*cash|strata|paypal|apple\s*card/i.test(t) ? "Mastercard" : /freedom\s*unlimited|sapphire|active\s*cash|autograph|venture\s*x\b|amazon/i.test(t) ? "Visa" : "";
+  const netOf = (K, c) => { const t = K.cards.find(x => x.id === c.tpl), debit = !!(t ? t.debit : c.debit || /debit|借记/i.test(c.name || "")); if (c.net) return { net: c.net, sure: true, debit }; if (t) return { net: t.net || guessNet(t.name + " " + t.issuer), sure: !t.netAsk && !!t.net, debit }; const g = guessNet((c.name || "") + " " + (c.issuer || "")); return { net: g, sure: !!g, debit }; };
+  // 店家收不收：返回 no / ask / yes。Costco 门店和加油站的信用卡只收 Visa；官网另收 Mastercard
+  const takes = (K, c, merchant) => { if (!hit("Costco", merchant)) return "yes"; const { net, sure, debit } = netOf(K, c); if (net === "Amex") return "no"; if (debit) return "yes"; if (!net) return "ask"; const web = /\.com|online|官网|网购|网上/i.test(merchant), ok = net === "Visa" || web && net === "Mastercard"; return sure ? (ok ? "yes" : "no") : "ask"; };
   function compare(S, K, ops) {
-    const no = (c, op) => hit('Costco', op.merchant) && ((K.cards.find(t => t.id === c.tpl) || c).issuer || '').match(/amex|american express/i); // Costco 不收 Amex
-    const P = []; ops.forEach((op, i) => { if (!(op.price > 0)) return; op = { ...op, shown: op.merchant, merchant: alias(op.merchant) }; const portal = r2(op.price * (op.portal || 0) / 100), all = S.cards.filter(c => !no(c, op)).map(c => { const e = evalCard(S, K, c, { ...op, amount: op.price }); return { ...e, portal, final: r2(e.final - portal), total: r2(e.back + portal) }; }).sort((a, b) => a.final - b.final || (b.bonus ? 1 : 0) - (a.bonus ? 1 : 0)); if (all.length) P.push({ i, op, best: all[0], all }); });
+    const P = []; ops.forEach((op, i) => { if (!(op.price > 0)) return; op = { ...op, shown: op.merchant, merchant: alias(op.merchant) }; const portal = r2(op.price * (op.portal || 0) / 100), can = new Map(S.cards.map(c => [c, takes(K, c, op.merchant)])), barred = S.cards.filter(c => can.get(c) === "no"), all = S.cards.filter(c => can.get(c) !== "no").map(c => { const e = evalCard(S, K, c, { ...op, amount: op.price }); return { ...e, ask: can.get(c) === "ask", portal, final: r2(e.final - portal), total: r2(e.back + portal) }; }).sort((a, b) => a.final - b.final || (a.ask ? 1 : 0) - (b.ask ? 1 : 0) || (b.bonus ? 1 : 0) - (a.bonus ? 1 : 0)); if (all.length) P.push({ i, op, best: all[0], all, barred }); });
     return P.sort((a, b) => a.best.final - b.best.final);
   }
   // 一笔消费实际用某张卡时的返现;编辑旧记录时不把它自己算进已用额度
@@ -99,6 +103,6 @@
     }
     out.forEach(o => { if (!o.end) o.low.push("有效期"); }); return out;
   }
-  const E = { CATS, alias, say, bonusLeft, evalBuy, monthOf, r2, iso, dt, days, num, usd, m0, key, hit, guess, periodOf, live, rules, usage, baseOf, evalCard, compare, findDate, parseOffers };
+  const E = { netOf, guessNet, takes, CATS, alias, say, bonusLeft, evalBuy, monthOf, r2, iso, dt, days, num, usd, m0, key, hit, guess, periodOf, live, rules, usage, baseOf, evalCard, compare, findDate, parseOffers };
   g.Engine = E; if (typeof module !== "undefined") module.exports = E;
 })(typeof self !== "undefined" ? self : globalThis);

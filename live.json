@@ -1,1 +1,81 @@
-{"v":1,"at":"","status":[],"quarters":[],"leads":[]}
+{
+ "v": 1,
+ "at": "2026-12-19T22:21:55.333Z",
+ "status": [
+  {
+   "name": "Doctor of Credit",
+   "ok": true,
+   "at": "2026-12-19T22:21:55.333Z"
+  },
+  {
+   "name": "Frequent Miler",
+   "ok": true,
+   "at": "2026-12-19T22:21:55.333Z"
+  },
+  {
+   "name": "Chase 季度公告",
+   "ok": false,
+   "at": "",
+   "why": "公告标题不是预期的写法"
+  }
+ ],
+ "quarters": [
+  {
+   "key": "chase-2027q1",
+   "tpl": [
+    "cff",
+    "cf"
+   ],
+   "name": "第一季：超市、流媒体",
+   "cats": [
+    "超市",
+    "流媒体"
+   ],
+   "merchants": "",
+   "exclude": "Walmart, Target",
+   "rate": 4,
+   "mode": "add",
+   "cap": 1500,
+   "start": "2027-01-01",
+   "end": "2027-03-31",
+   "actBy": "2027-03-14",
+   "note": "共 5%。自动读自 Chase 公告，细则以公告为准。",
+   "src": "https://media.chase.com/news/chase-freedom-2027-q1-categories",
+   "srcName": "Chase",
+   "checked": "2026-12-19"
+  }
+ ],
+ "leads": [
+  {
+   "kind": "offer",
+   "banks": [
+    "Amex"
+   ],
+   "merchants": "",
+   "type": "fixed",
+   "fixed": 150,
+   "minSpend": 1500,
+   "end": "2026-12-31",
+   "targeted": false,
+   "title": "(Extended) Air France/KLM Amex Offer: Spend $1,500 & get $150 back",
+   "src": "https://frequentmiler.com/air-france-klm-amex-offer-spend-1500-get-150-back/",
+   "srcName": "Frequent Miler",
+   "at": "2026-12-19"
+  },
+  {
+   "kind": "offer",
+   "banks": [
+    "Capital One"
+   ],
+   "merchants": "",
+   "type": "percent",
+   "rate": 30,
+   "end": "",
+   "targeted": false,
+   "title": "30% or 25X at Get Your Guide via Capital One Shopping / Offers",
+   "src": "https://frequentmiler.com/25x-at-get-your-guide-via-capital-one-shopping-offers/",
+   "srcName": "Frequent Miler",
+   "at": "2026-12-18"
+  }
+ ]
+}

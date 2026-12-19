@@ -21,7 +21,7 @@ export function endOf(text, pub) { // 文中的截止日；旧文章更新时摘
 }
 const money = s => s ? +s.replace(/,/g, "") : undefined;
 export function lead(title, desc, pub) {
-  const t = title.replace(/\[[^\]]*\]\s*/g, "").trim(), banks = banksOf(t);
+  const t = title.replace(/\[[^\]]*\]\s*|^\([^)]*\)\s*/g, "").trim(), banks = banksOf(t);
   if (/\b(?:Q[1-4]|quarter(?:ly)?)\b/i.test(t) && /categor|5%|rotating/i.test(t) && /discover|freedom|dividend|5%|rotating/i.test(t)) return { kind: "quarter", banks };
   if (!banks.length || !/\b(?:offers?|ameri ?deals?|amex\/|chase\/|citi,)/i.test(t) && !/^[^:]{0,60}:.*\bback\b/i.test(t)) return null;
   if (/best posts|checking|savings|sign.?up|welcome|referral|retention|brokerage|mortgage|transfer bonus|annual fee|offering|spending offers|\d{2},?\d{3}|\d+k\b|points?\b|miles\b/i.test(t)) return null;
@@ -30,8 +30,8 @@ export function lead(title, desc, pub) {
   const pct = t.match(/(?:\d+(?:\.\d+)?\s*-\s*)?(\d+(?:\.\d+)?)%/), range = /\d\s*-\s*\d+(?:\.\d+)?%/.test(t), min = h(`spend(?:ing)? ${m}`) ?? h(`(?:on|off) ${m}`), fixed = pct ? undefined : h(`(?:get|receive|earn|save) ${m}`) ?? h(`${m}(?: statement credit| cash ?back| back| off)`);
   if (!pct && !(fixed > 0)) return null;
   // 商家名：先试 “at X”，再试冒号后、数字前的一段
-  let who = (t.match(/\b(?:back|off|credit)\b.*?\b(?:at|on|with)\s+(?!\$)([^(,;]+)/i) || [])[1] || (t.match(/:\s*(?!(?:get|spend|earn|save)\b|\$|\d)([^,(]+?)\s*(?:,|\$|\d+%|$)/i) || [])[1] || (t.match(/offers?:?\s+(?!(?:get|spend|earn|save)\b|\$|\d)([^,($]+?)\s+\$/i) || [])[1] || "";
-  who = who.replace(/\s*\b(?:when you spend|spend|up to|select|purchases?)\b.*$/i, "").replace(/\s+&\s+/g, ", ").trim(); if (who.length > 60) who = "";
+  let who = (t.match(/\b(?:back|off|credit)\b.*?\b(?:at|on|with)\s+(?!\$)([^(,;]+)/i) || [])[1] || (t.match(/:\s*(?!\s|(?:get|spend|earn|save)\b|\$|\d)([^,(]+?)\s*(?:,|\$|\d+%|$)/i) || [])[1] || (t.match(/offers?:?\s+(?!(?:get|spend|earn|save)\b|\$|\d)([^,($]+?)\s+\$/i) || [])[1] || (t.match(/\d(?:%|x)\s+(?:back\s+)?at\s+([^(,;]+)/i) || [])[1] || (t.match(/^([^:$%]{2,50}?)\s+(?:amex|chase|citi|capital one|bofa|wells fargo)\s+offers?\s*:/i) || [])[1] || "";
+  who = who.replace(/\s+(?:via|through|with)\s.*$/i, "").replace(/\s*\b(?:when you spend|spend|up to|select|purchases?)\b.*$/i, "").replace(/\s+&\s+/g, ", ").trim(); if (who.length > 60) who = "";
   return { kind: "offer", banks, merchants: who, type: pct ? "percent" : "fixed", rate: pct && !range ? +pct[1] : undefined, fixed, minSpend: min, maxBack: pct ? cap : undefined, end: endOf(title, pub) || endOf(desc, pub), targeted: /targeted/i.test(title) };
 }
 export function parseFeed(xml, srcName) {
@@ -44,13 +44,14 @@ export function parseFeed(xml, srcName) {
 }
 
 /* ---------- Chase 官方公告 → 季度规则（写得清楚才收） ---------- */
-const CAT = [[/^(?:select )?(?:grocery stores?|groceries|supermarkets?)$/, "超市"], [/^(?:restaurants?|dining)$/, "餐饮"], [/^gas(?: stations?)?$/, "加油"], [/^(?:ev|electric vehicle) charging(?: stations?)?$/, "@EVgo, ChargePoint"], [/^(?:public )?transit$|^public transportation$/, "公共交通"], [/^(?:top |select )?(?:live )?entertainment$/, "娱乐"], [/^(?:top |select )?streaming(?: services?)?$/, "流媒体"], [/^drug ?stores?$/, "药店"], [/^home improvement(?: stores?)?$/, "家装"], [/^department stores?$/, "百货"], [/^wholesale clubs?$/, "批发会员店"], [/^(?:select )?utilities$/, "水电网"], [/^hotels?$|^travel$/, "旅行"], [/^(amazon(?:\.com)?|walmart|target|paypal|whole foods(?: market)?|lowe's|norwegian cruise line|mcdonald's|american red cross)$/, "@"]];
+const CAT = [[/^(?:select )?(?:grocery stores?|groceries|supermarkets?)$/, "超市"], [/^(?:restaurants?|dining)$/, "餐饮"], [/^gas(?: stations?)?$/, "加油"], [/^(?:ev|electric vehicle) charging(?: stations?)?$/, "@EVgo, ChargePoint"], [/^(?:public )?transit$|^public transportation$/, "公共交通"], [/^(?:top |select )?(?:live )?entertainment$/, "娱乐"], [/^(?:top |select )?streaming(?: services?)?$/, "流媒体"], [/^drug ?stores?$/, "药店"], [/^home improvement(?: stores?)?$/, "家装"], [/^department stores?$/, "百货"], [/^wholesale clubs?$/, "批发会员店"], [/^(?:select )?utilities$/, "水电网"], [/^hotels?$|^travel$/, "旅行"], [/^(amazon(?:\.com)?|walmart|target|paypal|whole foods(?: market)?|lowe's|norwegian cruise line|mcdonald's|american red cross|united way)$/, "@"]];
 const START = ["01-01", "04-01", "07-01", "10-01"], END = ["03-31", "06-30", "09-30", "12-31"];
 export function chase(html, src, q, y) {
-  const t = plain(html), m = t.match(new RegExp(`Offers 5% Cash Back on (.{3,200}?) in (?:Q${q}|the \\w+ quarter of) ${y}`, "i")); if (!m) throw new Error("公告标题不是预期的写法");
-  const cats = [], shops = [], zh = []; for (const raw of m[1].toLowerCase().split(/\s*(?:,\s*and\s|,|\band\b|&)\s*/).filter(Boolean)) { const hit = CAT.find(([re]) => re.test(raw.trim())); if (!hit) throw new Error("有不认识的类别：" + raw.slice(0, 40)); if (hit[1][0] !== "@") { if (!cats.includes(hit[1])) cats.push(hit[1]); zh.push(hit[1]); } else { const n = hit[1].slice(1) || raw.trim().replace(/\b\w/g, c => c.toUpperCase()).replace(/'S\b/, "'s"); shops.push(n); zh.push(hit[1].length > 1 ? "充电站" : n); } }
+  const t = plain(html), heads = [...html.matchAll(/<(title|h1)\b[^>]*>([\s\S]*?)<\/\1>/gi)].map(x => plain(x[2]).replace(/\s*\|.*$/, "")), Q = `(?:Q${q}|the \\w+ quarter of) ${y}`;
+  const m = heads.map(h => h.match(new RegExp(`Announces ${Q} 5% Cash Back Categories: (.{3,200})$`, "i"))).find(Boolean) || t.match(new RegExp(`Offers 5% Cash Back on (.{3,200}?) in ${Q}`, "i")); if (!m) throw Object.assign(new Error("公告标题不是预期的写法"), { early: true });
+  const cats = [], shops = [], zh = []; for (const raw of m[1].toLowerCase().split(/\s*(?:,\s*and\s|,|\band\b|&)\s*/).filter(Boolean)) { const hit = CAT.find(([re]) => re.test(raw.replace(/\s+(?:donations?|purchases)$/, "").trim())); if (!hit) throw new Error("有不认识的类别：" + raw.slice(0, 40)); if (hit[1][0] !== "@") { if (!cats.includes(hit[1])) cats.push(hit[1]); zh.push(hit[1]); } else { const n = hit[1].slice(1) || raw.replace(/\s+(?:donations?|purchases)$/, "").trim().replace(/\b\w/g, c => c.toUpperCase()).replace(/'S\b/, "'s"); shops.push(n); zh.push(hit[1].length > 1 ? "充电站" : n); } }
   if (!cats.length && !shops.length) throw new Error("没有读到类别"); const cap = (t.match(/up to \$([\d,]+)/i) || [])[1]; if (money(cap) !== 1500) throw new Error("消费上限和往常不同");
-  const a = t.match(/activat[^.]{0,160}?(?:through|by|until) ([A-Z][a-z]+) (\d{1,2}),? (20\d\d)/i), mon = a ? MON.indexOf(a[1].toLowerCase()) + 1 : 0, start = `${y}-${START[q - 1]}`, end = `${y}-${END[q - 1]}`, by = mon ? iso(+a[3], mon, +a[2]) : undefined;
+  const a = t.match(/activat[^.]{0,160}?(?:through|by|until) ([A-Z][a-z]+) (\d{1,2})(?:st|nd|rd|th)?,? (20\d\d)/i) || t.match(/until ([A-Z][a-z]+) (\d{1,2})(?:st|nd|rd|th)?,? (20\d\d),? to activate/i), mon = a ? MON.indexOf(a[1].toLowerCase()) + 1 : 0, start = `${y}-${START[q - 1]}`, end = `${y}-${END[q - 1]}`, by = mon ? iso(+a[3], mon, +a[2]) : undefined;
   return { key: `chase-${y}q${q}`, tpl: ["cff", "cf"], name: `第${"一二三四"[q - 1]}季：${[...new Set(zh)].join("、")}`, cats, merchants: shops.join(", "), exclude: cats.includes("超市") ? "Walmart, Target" : "", rate: 4, mode: "add", cap: 1500, start, end, ...(by && by >= start && by <= end ? { actBy: by } : {}), note: "共 5%。自动读自 Chase 公告，细则以公告为准。", src, srcName: "Chase" };
 }
 
@@ -60,7 +61,7 @@ export async function run(old, now = new Date(), load = get) {
   const today = now.toISOString().slice(0, 10), ago = n => new Date(now - n * 864e5).toISOString().slice(0, 10), st = [], leads = new Map((old.leads || []).map(l => [l.src, l])), qs = new Map((old.quarters || []).map(q => [q.key, q]));
   for (const [name, u] of FEEDS) try { const L = parseFeed(await load(u), name); for (const l of L) leads.set(l.src, l); st.push({ name, ok: true, at: now.toISOString() }); } catch (e) { st.push({ name, ok: false, at: (old.status || []).find(s => s.name === name)?.at || "", why: String(e.message || e).slice(0, 80) }); }
   let q = Math.floor(now.getUTCMonth() / 3) + 1, y = now.getUTCFullYear(), note = "", ok = true;
-  for (let i = 0; i < 2; i++) { const key = `chase-${y}q${q}`; if (!qs.has(key)) { const src = `https://media.chase.com/news/chase-freedom-${y}-q${q}-categories`; try { qs.set(key, { ...chase(await load(src), src, q, y), checked: today }); } catch (e) { if (e.status !== 404) { ok = false; note = String(e.message || e).slice(0, 80); } } } if (++q > 4) { q = 1; y++; } }
+  for (let i = 0; i < 2; i++) { const key = `chase-${y}q${q}`; if (!qs.has(key)) { const src = `https://media.chase.com/news/chase-freedom-${y}-q${q}-categories`; try { qs.set(key, { ...chase(await load(src), src, q, y), checked: today }); } catch (e) { const far = new Date(`${y}-${START[q - 1]}`) - now > 10 * 864e5; if (e.status !== 404 && !(e.early && far)) { ok = false; note = String(e.message || e).slice(0, 80); } } } if (++q > 4) { q = 1; y++; } }
   st.push({ name: "Chase 季度公告", ok, at: ok ? now.toISOString() : (old.status || []).find(s => s.name === "Chase 季度公告")?.at || "", ...(note ? { why: note } : {}) });
   return { v: 1, at: now.toISOString(), status: st, quarters: [...qs.values()].filter(x => x.end >= ago(1)), leads: [...leads.values()].filter(l => l.kind === "quarter" ? l.at >= ago(100) : l.end ? l.end >= today : l.at >= ago(30)).sort((a, b) => b.at.localeCompare(a.at)).slice(0, 80) };
 }

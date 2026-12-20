@@ -6,12 +6,15 @@
   const num = v => { if (v == null || v === "") return null; if (typeof v === "number") return isFinite(v) ? v : null; const n = parseFloat(String(v).replace(/[,$¥\s%]/g, "")); return isFinite(n) ? n : null; };
   const usd = n => (n < 0 ? "-" : "") + "$" + Math.abs(n).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }), m0 = n => Number.isInteger(n) ? "$" + n.toLocaleString("en-US") : usd(n);
   const key = s => (s || "").toLowerCase().replace(/[^a-z0-9\u4e00-\u9fff]/g, ""), words = s => (s || "").split(/[,,、;;\n]/).map(key).filter(Boolean);
-  const hit = (list, m) => { const k = key(m); return !!k && words(list).some(w => k.includes(w) || (k.length > 3 && k.length >= w.length * .75 && w.startsWith(k))); };
+  const near = (a, b) => { // 长店名允许拼错一两个字母
+    const n = Math.max(a.length, b.length), max = n >= 10 ? 2 : n >= 7 ? 1 : 0; if (!max || Math.min(a.length, b.length) < 6 || Math.abs(a.length - b.length) > max) return false; let p = Array.from({ length: b.length + 1 }, (_, i) => i);
+    for (let i = 1; i <= a.length; i++) { const q = [i]; for (let j = 1; j <= b.length; j++) q[j] = Math.min(p[j] + 1, q[j - 1] + 1, p[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); p = q; } return p[b.length] <= max; };
+  const hit = (list, m) => { const k = key(m); return !!k && words(alias(list || "")).some(w => k.includes(w) || (k.length > 3 && k.length >= w.length * .75 && w.startsWith(k)) || near(k, w)); };
   const GEN = [[/^(?:gas|pump|fuel|gasoline|gas\s*(?:station|pump)|加油站?|油站|汽油|油费)$/i, "加油"], [/^(?:grocer(?:y|ies)|supermarket|超市|买菜)$/i, "超市"], [/^(?:dining|restaurants?|food|coffee|lunch|dinner|吃饭|餐厅|餐馆|餐饮|外卖|咖啡)$/i, "餐饮"], [/^(?:pharmacy|drug\s*store|药店|买药)$/i, "药店"]];
   const generic = m => { const t = (m || "").trim(); for (const [re, c] of GEN) if (re.test(t)) return c; return ""; }; // 只说了要做什么，没说哪家店
   const KNOWN = [[/\bgas\b|\bfuel\b|加油|cumberland\s*farms|\bgulf\b|citgo|valero|\bhess\b|\bgetty\b|circle\s*k\b|wawa|quick\s*chek|marathon\s*gas/i, "加油"], [/cost[ou]?[sc]+o|bj'?s|sam'?s\s*club/i, "批发会员店"], [/uber\s*eats|doordash|grubhub|chowbus|fantuan|hungry\s*panda/i, "餐饮"], [/whole\s*foods|trader\s*joe|wegmans|hannaford|price\s*chopper|market\s*32|shoprite|stop\s*&?\s*shop|aldi\b|kroger|safeway|publix|h\s?mart|ranch|weee|supermarket|grocery|超市|买菜/i, "超市"], [/walmart|target\b/i, "其他"], [/amazon|ebay|temu|best\s*buy|chewy|apple\s*store|lululemon|\.com/i, "网购"], [/macy|nordstrom|kohl|jcpenney|bloomingdale|marshalls|tj\s*maxx/i, "百货"], [/cvs|walgreens|rite\s*aid|pharmacy|药/i, "药店"], [/home\s*depot|lowe'?s|ace\s*hardware/i, "家装"], [/netflix|spotify|hulu|disney|youtube|peacock|paramount|hbo/i, "流媒体"], [/uber|lyft/i, "打车"], [/cdta|\bmta\b|amtrak|metro|transit/i, "公共交通"], [/shell|exxon|mobil\b|sunoco|stewart'?s|speedway|\bbp\b|chevron|加油/i, "加油"], [/delta|united|jetblue|southwest|airlines?|airbnb|hotel|marriott|hilton|hyatt|expedia|booking/i, "旅行"], [/starbucks|dunkin|mcdonald|chipotle|panera|subway|restaurant|cafe|café|coffee|pizza|sushi|noodle|bakery|grill|boba|餐|饭|咖啡|奶茶/i, "餐饮"], [/national\s*grid|verizon|t-?mobile|at&t|spectrum|xfinity|electric|utility/i, "水电网"], [/cinema|regal|amc\b|theat|ticketmaster|museum|电影/i, "娱乐"]];
   // 中文店名 -> 规则里用的英文名
-  const ALIAS = [[/好市多|开市客|\bcos[st]?t?[ou]?co\b/i, "Costco"], [/亚马逊/, "Amazon"], [/沃尔玛/, "Walmart"], [/塔吉特/, "Target"], [/全食(超市)?/, "Whole Foods"], [/缺德舅|乔氏(超市)?|乔之家/, "Trader Joe's"], [/奥乐齐|阿尔迪/, "Aldi"], [/百思买/, "Best Buy"], [/家得宝/, "Home Depot"], [/劳氏/, "Lowe's"], [/星巴克/, "Starbucks"], [/麦当劳/, "McDonald's"], [/唐恩都乐|邓肯/, "Dunkin"], [/优步/, "Uber"], [/来福车/, "Lyft"], [/沃尔格林/, "Walgreens"], [/梅西百货?/, "Macy's"], [/网飞|奈飞/, "Netflix"], [/壳牌/, "Shell"], [/埃克森/, "Exxon"], [/韩亚龙|H\s?mart/i, "H Mart"], [/大华超市|九九大华/, "99 Ranch"]];
+  const ALIAS = [[/\bcu[mn]b[eau]?r?land(?:\s*farms?)?(?![a-z])/i, "Cumberland Farms"], [/好市多|开市客|\bcos[st]?t?[ou]?co\b/i, "Costco"], [/亚马逊/, "Amazon"], [/沃尔玛/, "Walmart"], [/塔吉特/, "Target"], [/全食(超市)?/, "Whole Foods"], [/缺德舅|乔氏(超市)?|乔之家/, "Trader Joe's"], [/奥乐齐|阿尔迪/, "Aldi"], [/百思买/, "Best Buy"], [/家得宝/, "Home Depot"], [/劳氏/, "Lowe's"], [/星巴克/, "Starbucks"], [/麦当劳/, "McDonald's"], [/唐恩都乐|邓肯/, "Dunkin"], [/优步/, "Uber"], [/来福车/, "Lyft"], [/沃尔格林/, "Walgreens"], [/梅西百货?/, "Macy's"], [/网飞|奈飞/, "Netflix"], [/壳牌/, "Shell"], [/埃克森/, "Exxon"], [/韩亚龙|H\s?mart/i, "H Mart"], [/大华超市|九九大华/, "99 Ranch"]];
   const alias = m => { let t = m || ""; for (const [re, n] of ALIAS) t = t.replace(re, n); return t; };
   const D = { 零: 0, 〇: 0, 一: 1, 二: 2, 两: 2, 三: 3, 四: 4, 五: 5, 六: 6, 七: 7, 八: 8, 九: 9 }, U = { 十: 10, 百: 100, 千: 1000 };
   function cn(s) { if (!s) return null; if (/^[零〇一二两三四五六七八九]+$/.test(s)) return +[...s].map(c => D[c]).join(""); let t = 0, w = 0, n = 0, last = 1, zero = false; for (const c of s) { if (c === "万") { t += (w + n) * 10000; w = n = 0; last = 10000; } else if (U[c]) { w += (n || 1) * U[c]; n = 0; last = U[c]; zero = false; } else { n = D[c]; if (!n) zero = true; } } return t + w + (n && last >= 100 && !zero ? n * last / 10 : n); }
@@ -40,13 +43,15 @@
   // 账本里的消费会自动占用额度;手动填过“已用额度”后,只累加之后记的账
   const buysOf = (S, id, since) => (S.buys || []).filter(b => !b.refunded && (b.at || 0) > (since || 0)).flatMap(b => (b.alloc || []).filter(a => a.id === id).map(a => ({ date: b.date, spend: a.spend, back: a.back })));
   const bonusLeft = (S, c) => c.bonusLeft > 0 ? Math.max(0, r2(c.bonusLeft - sum((S.buys || []).filter(b => b.cardId === c.id && !b.refunded && (b.at || 0) > (c.bonusAt || 0) && (!c.bonusBy || b.date <= c.bonusBy)), b => b.amount))) : 0;
+  // Discover 已并入 Capital One，它的卡也能看到 Capital One 的优惠
+  const sees = (banks, issuer) => (banks || []).includes(issuer) || issuer === "Discover" && (banks || []).includes("Capital One");
   const firstYear = c => { if (!/^\d{4}-\d\d-\d\d$/.test(c.opened || "")) return false; const d = dt(c.opened); d.setFullYear(d.getFullYear() + 1); const t = iso(new Date()); return c.opened <= t && t < iso(d); };
   function rules(S, K, c) {
     const L = [], act = k => S.acts[c.id + "~" + k] || {}, add = (o, kind, k) => { const a = act(k); L.push({ ...o, id: c.id + "~" + k, key: k, kind, cardId: c.id, buys: buysOf(S, c.id + "~" + k, a.setAt), type: o.type || "percent", activated: !!a.on, usedSpend: a.usedSpend || 0, usedBack: a.usedBack || 0, usedN: a.usedN || 0, usedAt: a.usedAt, cats: o.pick ? (a.pick ? (o.wide && o.wide[a.pick]) || [a.pick] : []) : o.cats || [], picked: a.pick }); };
     const t = K.cards.find(x => x.id === c.tpl); if (t) for (const p of (t.perm || []).filter(p => !p.y1only || firstYear(c))) add({ mode: "total", src: t.src, srcName: t.srcName, checked: t.checked, ...p, ...(p.rate1 && firstYear(c) ? { rate: p.rate1 } : {}) }, "perm", "perm-" + p.key);
     for (const q of K.quarters) if ((q.tpl || []).includes(c.tpl)) add({ ...q, needAct: true }, "quarter", q.key);
     for (const q of S.qs || []) if ((q.tpl || []).includes(c.tpl) && !K.quarters.some(k => k.start === q.start && k.tpl.includes(c.tpl))) add({ ...q, needAct: true }, "quarter", "q-" + q.id);
-    const iss = t ? t.issuer : c.issuer; for (const d of K.deals) if (d.tpl ? d.tpl.includes(c.tpl) : (d.issuers || []).includes(iss)) add({ ...d, needAct: true, name: d.name || d.merchants }, "deal", d.key);
+    const iss = t ? t.issuer : c.issuer; for (const d of K.deals) if (d.tpl ? d.tpl.includes(c.tpl) : sees(d.issuers, iss)) add({ ...d, needAct: true, name: d.name || d.merchants }, "deal", d.key);
     for (const o of S.offers) if (o.cardId === c.id) { const a = act("my-" + o.id); L.push({ ...o, buys: buysOf(S, c.id + "~my-" + o.id, a.setAt), id: c.id + "~my-" + o.id, key: "my-" + o.id, offerId: o.id, kind: o.kind === "perm" ? "perm" : "private", mode: "total", needAct: o.kind !== "perm" && o.needAct !== false, activated: !!o.activated, usedSpend: a.usedSpend || 0, usedBack: a.usedBack || 0, usedN: a.usedN || 0, usedAt: a.usedAt }); }
     return L;
   }
@@ -83,8 +88,9 @@
   // 只写了 gas、超市这类词时，看看去哪家能用上专属优惠或商家返现
   function better(S, K, op, base) {
     const cat = generic(op.merchant); if (!cat) return []; const now = op.date, seen = new Set(), out = [], names = [];
-    for (const c of S.cards) for (const o of rules(S, K, c)) if (o.merchants && live(o, now) && (!o.needAct || o.activated)) names.push(...o.merchants.split(/[,，、;；\n]/));
-    for (const n of names.map(x => x.trim())) { const k = key(alias(n)); if (!k || seen.has(k) || generic(n) || guess(alias(n)) !== cat) continue; seen.add(k); const r = compare(S, K, [{ ...op, shown: undefined, merchant: n, cat }])[0]; if (r && r.best.final < base - .005) out.push({ name: n, best: r.best }); }
+    const all = { ...S, offers: S.offers.map(o => ({ ...o, activated: true })) }; // 没标激活的专属优惠也列出来，但注明
+    for (const c of S.cards) for (const o of rules(all, K, c)) if (o.merchants && live(o, now) && (!o.needAct || o.activated)) names.push(...o.merchants.split(/[,，、;；\n]/));
+    for (const n of names.map(x => x.trim())) { const nm = alias(n), k = key(nm); if (!k || seen.has(k) || generic(n) || guess(nm) !== cat) continue; seen.add(k); const q = [{ ...op, shown: undefined, merchant: nm, cat }], r = compare(S, K, q)[0], x = compare(all, K, q)[0]; if (x && (!r || x.best.final < r.best.final - .005) && x.best.final < base - .005) out.push({ name: nm, best: x.best, need: true }); else if (r && r.best.final < base - .005) out.push({ name: nm, best: r.best }); }
     return out.sort((a, b) => a.best.final - b.best.final).slice(0, 4);
   }
   function compare(S, K, ops) {
@@ -160,6 +166,6 @@
     }
     out.forEach(o => { if (!o.end) o.low.push("有效期"); }); return out;
   }
-  const E = { better, generic, firstYear, noApple, isWeb, catOf, netOf, guessNet, takes, CATS, alias, say, bonusLeft, evalBuy, monthOf, r2, iso, dt, days, num, usd, m0, key, hit, guess, periodOf, live, rules, usage, baseOf, evalCard, compare, findDate, grid, tiles, placeOf, shopOf, columns, offerRows, parseOffers };
+  const E = { sees, better, generic, firstYear, noApple, isWeb, catOf, netOf, guessNet, takes, CATS, alias, say, bonusLeft, evalBuy, monthOf, r2, iso, dt, days, num, usd, m0, key, hit, guess, periodOf, live, rules, usage, baseOf, evalCard, compare, findDate, grid, tiles, placeOf, shopOf, columns, offerRows, parseOffers };
   g.Engine = E; if (typeof module !== "undefined") module.exports = E;
 })(typeof self !== "undefined" ? self : globalThis);

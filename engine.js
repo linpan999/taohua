@@ -7,7 +7,7 @@
   const usd = n => (n < 0 ? "-" : "") + "$" + Math.abs(n).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }), m0 = n => Number.isInteger(n) ? "$" + n.toLocaleString("en-US") : usd(n);
   const key = s => (s || "").toLowerCase().replace(/[^a-z0-9\u4e00-\u9fff]/g, ""), words = s => (s || "").split(/[,,、;;\n]/).map(key).filter(Boolean);
   const hit = (list, m) => { const k = key(m); return !!k && words(list).some(w => k.includes(w) || (k.length > 3 && k.length >= w.length * .75 && w.startsWith(k))); };
-  const KNOWN = [[/cost[ou]?[sc]+o|bj'?s|sam'?s\s*club/i, "批发会员店"], [/uber\s*eats|doordash|grubhub|chowbus|fantuan|hungry\s*panda/i, "餐饮"], [/whole\s*foods|trader\s*joe|wegmans|hannaford|price\s*chopper|market\s*32|shoprite|stop\s*&?\s*shop|aldi\b|kroger|safeway|publix|h\s?mart|ranch|weee|supermarket|grocery|超市|买菜/i, "超市"], [/walmart|target\b/i, "其他"], [/amazon|ebay|temu|best\s*buy|chewy|apple\s*store|lululemon|\.com/i, "网购"], [/macy|nordstrom|kohl|jcpenney|bloomingdale|marshalls|tj\s*maxx/i, "百货"], [/cvs|walgreens|rite\s*aid|pharmacy|药/i, "药店"], [/home\s*depot|lowe'?s|ace\s*hardware/i, "家装"], [/netflix|spotify|hulu|disney|youtube|peacock|paramount|hbo/i, "流媒体"], [/uber|lyft/i, "打车"], [/cdta|\bmta\b|amtrak|metro|transit/i, "公共交通"], [/shell|exxon|mobil\b|sunoco|stewart'?s|speedway|\bbp\b|chevron|加油/i, "加油"], [/delta|united|jetblue|southwest|airlines?|airbnb|hotel|marriott|hilton|hyatt|expedia|booking/i, "旅行"], [/starbucks|dunkin|mcdonald|chipotle|panera|subway|restaurant|cafe|café|coffee|pizza|sushi|noodle|bakery|grill|boba|餐|饭|咖啡|奶茶/i, "餐饮"], [/national\s*grid|verizon|t-?mobile|at&t|spectrum|xfinity|electric|utility/i, "水电网"], [/cinema|regal|amc\b|theat|ticketmaster|museum|电影/i, "娱乐"]];
+  const KNOWN = [[/\bgas\b|\bfuel\b|加油|cumberland\s*farms|\bgulf\b|citgo|valero|\bhess\b|\bgetty\b|circle\s*k\b|wawa|quick\s*chek|marathon\s*gas/i, "加油"], [/cost[ou]?[sc]+o|bj'?s|sam'?s\s*club/i, "批发会员店"], [/uber\s*eats|doordash|grubhub|chowbus|fantuan|hungry\s*panda/i, "餐饮"], [/whole\s*foods|trader\s*joe|wegmans|hannaford|price\s*chopper|market\s*32|shoprite|stop\s*&?\s*shop|aldi\b|kroger|safeway|publix|h\s?mart|ranch|weee|supermarket|grocery|超市|买菜/i, "超市"], [/walmart|target\b/i, "其他"], [/amazon|ebay|temu|best\s*buy|chewy|apple\s*store|lululemon|\.com/i, "网购"], [/macy|nordstrom|kohl|jcpenney|bloomingdale|marshalls|tj\s*maxx/i, "百货"], [/cvs|walgreens|rite\s*aid|pharmacy|药/i, "药店"], [/home\s*depot|lowe'?s|ace\s*hardware/i, "家装"], [/netflix|spotify|hulu|disney|youtube|peacock|paramount|hbo/i, "流媒体"], [/uber|lyft/i, "打车"], [/cdta|\bmta\b|amtrak|metro|transit/i, "公共交通"], [/shell|exxon|mobil\b|sunoco|stewart'?s|speedway|\bbp\b|chevron|加油/i, "加油"], [/delta|united|jetblue|southwest|airlines?|airbnb|hotel|marriott|hilton|hyatt|expedia|booking/i, "旅行"], [/starbucks|dunkin|mcdonald|chipotle|panera|subway|restaurant|cafe|café|coffee|pizza|sushi|noodle|bakery|grill|boba|餐|饭|咖啡|奶茶/i, "餐饮"], [/national\s*grid|verizon|t-?mobile|at&t|spectrum|xfinity|electric|utility/i, "水电网"], [/cinema|regal|amc\b|theat|ticketmaster|museum|电影/i, "娱乐"]];
   // 中文店名 -> 规则里用的英文名
   const ALIAS = [[/好市多|开市客|\bcos[st]?t?[ou]?co\b/i, "Costco"], [/亚马逊/, "Amazon"], [/沃尔玛/, "Walmart"], [/塔吉特/, "Target"], [/全食(超市)?/, "Whole Foods"], [/缺德舅|乔氏(超市)?|乔之家/, "Trader Joe's"], [/奥乐齐|阿尔迪/, "Aldi"], [/百思买/, "Best Buy"], [/家得宝/, "Home Depot"], [/劳氏/, "Lowe's"], [/星巴克/, "Starbucks"], [/麦当劳/, "McDonald's"], [/唐恩都乐|邓肯/, "Dunkin"], [/优步/, "Uber"], [/来福车/, "Lyft"], [/沃尔格林/, "Walgreens"], [/梅西百货?/, "Macy's"], [/网飞|奈飞/, "Netflix"], [/壳牌/, "Shell"], [/埃克森/, "Exxon"], [/韩亚龙|H\s?mart/i, "H Mart"], [/大华超市|九九大华/, "99 Ranch"]];
   const alias = m => { let t = m || ""; for (const [re, n] of ALIAS) t = t.replace(re, n); return t; };
@@ -88,6 +88,35 @@
   const DRE = [[/(20\d\d)\s*[-\/.年]\s*(\d{1,2})\s*[-\/.月]\s*(\d{1,2})/, m => [+m[1], +m[2], +m[3]]], [/\b(\d{1,2})[\/\-.](\d{1,2})[\/\-.](20\d\d|\d\d)\b/, m => [+m[3] < 100 ? 2000 + +m[3] : +m[3], +m[1], +m[2]]], [/\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*[.\-]?\s*(\d{1,2})(?:st|nd|rd|th)?(?:\s*[,\-]?\s*(20\d\d))?/i, m => [m[3] ? +m[3] : 0, MON[m[1].toLowerCase()], +m[2]]], [/(\d{1,2})\s*月\s*(\d{1,2})\s*日?/, m => [0, +m[1], +m[2]]], [/(?:^|\s)(\d{1,2})\/(\d{1,2})(?=\s|$)/, m => [0, +m[1], +m[2]]]];
   function findDate(s, now) { for (const [re, f] of DRE) { const m = s.match(re); if (!m) continue; let [y, mo, d] = f(m); if (mo < 1 || mo > 12 || d < 1 || d > 31) continue; if (!y) { y = +now.slice(0, 4); if (y + "-" + pad(mo) + "-" + pad(d) < now) y++; } const x = new Date(y, mo - 1, d); if (x.getMonth() === mo - 1) return { date: iso(x) }; } return null; }
   const clean = t => t.replace(/\r/g, "").replace(/[’‘]/g, "'").split("\n").map(l => l.replace(/\s+/g, " ").trim()).filter(Boolean), alpha = s => (s.match(/[A-Za-z\u4e00-\u9fff]/g) || []).length, tidy = s => s.replace(/[|»>•·~_=*]+/g, " ").replace(/^[\W\d_]+(?=[A-Za-z\u4e00-\u9fff])/, "").replace(/\s+/g, " ").replace(/[\s\-–,.:$]+$/, "").trim();
+  /* 截图按版面读：先找出每条优惠的返现文字，再认出店名那一列，把左边的 logo 和右边的箭头排除掉 */
+  const med = a => a.length ? [...a].sort((x, y) => x - y)[a.length >> 1] : 0;
+  function anchors(words) {
+    const W = words.filter(w => w.text.trim()).map(w => ({ ...w, h: w.y1 - w.y0, cy: (w.y0 + w.y1) / 2 })), out = [];
+    for (const w of W) { if (!/^(?:\$\d[\d,]*(?:\.\d\d)?|\d{1,2}(?:\.\d+)?%)$/.test(w.text.trim())) continue;
+      const line = W.filter(v => Math.abs(v.cy - w.cy) < w.h * .6).sort((a, b) => a.x0 - b.x0), i = line.indexOf(w), next = line.slice(i + 1).filter(v => v.x0 - w.x1 < w.h * 9); const wrap = !next.length && i && /^(?:earn|get|receive)$/i.test(line[i - 1].text); if (!wrap && !next.slice(0, 2).some(v => /^(?:cash|back|off|statement)/i.test(v.text))) continue;
+      let a = i; while (a > 0 && /^(?:up|to|get|earn|extra)$/i.test(line[a - 1].text) && line[a].x0 - line[a - 1].x1 < w.h * 1.5) a--; let b = i; while (b < line.length - 1 && line[b + 1].x0 - line[b].x1 < w.h * 1.5 && /[a-z]/i.test(line[b + 1].text)) b++;
+      out.push({ x0: line[a].x0, x1: line[b].x1, cy: w.cy, h: w.h, words: line.slice(a, b + 1), wrap }); }
+    return { W, all: out, A: out.sort((a, b) => a.cy - b.cy).filter((a, i, L) => !i || a.cy - L[i - 1].cy > a.h) };
+  }
+  function grid(words, width) { // 两栏格子：同一高度上左右各有一条优惠时，返回中缝
+    const { all } = anchors(words); let n = 0; const L = [], R = []; for (const a of all) if (all.some(b => b !== a && Math.abs(b.cy - a.cy) < a.h * 3 && Math.abs(b.x0 - a.x0) > width * .3)) { n++; ((a.x0 + a.x1) / 2 < width / 2 ? L : R).push(a); }
+    return n >= 2 && n >= all.length * .5 && L.length && R.length ? width / 2 : 0;
+  }
+  function columns(words, width) { // 店名一列的左边缘：在多条优惠里反复出现的同一个起点
+    const { W, A } = anchors(words); if (A.length < 2) return null; const ax = med(A.map(a => a.x0)), h = med(A.map(a => a.h)), pitch = med(A.slice(1).map((a, i) => a.cy - A[i].cy)), tol = Math.max(5, width * .008);
+    const near = W.filter(w => w.x0 <= ax + tol && w.x1 - w.x0 > h * .4 && /[a-z]{2}/i.test(w.text) && A.some(a => Math.abs(a.cy - w.cy) < pitch * .55)); let best = null;
+    for (const w of near) { const g = near.filter(v => Math.abs(v.x0 - w.x0) <= tol), rows = new Set(g.map(v => A.reduce((m, a, i) => Math.abs(a.cy - v.cy) < Math.abs(A[m].cy - v.cy) ? i : m, 0))).size, n = rows * 10 + g.length; if (rows >= Math.max(2, A.length * .5) && (!best || n > best.n)) best = { n, x: med(g.map(v => v.x0)) }; }
+    return best ? { left: best.x, right: Math.max(...A.map(a => a.x1)), h } : null;
+  }
+  const DETAIL = /\bonly\b|online|in[- ]?store|gas\s*pump|\bexp|\bleft\b|remaining|valid|minimum|\bmin\b|spend|up to|\badded\b|\bactivate/i;
+  function offerRows(words) { // 返回整理好的文字：每条优惠依次是店名、返现、其他说明
+    const { W, A } = anchors(words); if (!A.length) return ""; const cuts = [-Infinity];
+    for (let i = 1; i < A.length; i++) { const ys = [...new Set(W.filter(w => w.cy >= A[i - 1].cy && w.cy <= A[i].cy).map(w => w.cy)), A[i - 1].cy, A[i].cy].sort((a, b) => a - b); let g = 0, at = (A[i - 1].cy + A[i].cy) / 2; for (let j = 1; j < ys.length; j++) if (ys[j] - ys[j - 1] > g) { g = ys[j] - ys[j - 1]; at = (ys[j] + ys[j - 1]) / 2; } cuts.push(at); } cuts.push(Infinity);
+    return A.map((a, i) => { const skip = new Set(a.words), R = W.filter(w => w.cy > cuts[i] && w.cy < cuts[i + 1] && Math.abs(w.cy - a.cy) < a.h * 7 && !skip.has(w)), minX = Math.min(a.x0, ...R.map(w => w.x0)), side = a.x0 - minX > a.h * 4 && !W.some(w => Math.abs(w.cy - a.cy) < a.h * .6 && w.x1 <= a.x0 && a.x0 - w.x1 < a.h * 1.2 && !skip.has(w) && /^(?:more|\$\S+|or|and|spend)\W*$/i.test(w.text));
+      const lines = []; for (const w of R.sort((p, q) => p.cy - q.cy)) { const right = side && w.x0 >= a.x0 - a.h * .5 || side && w.x0 > a.x0 - a.h * 3 && /^\d+d$|^left$/i.test(w.text), L = lines.find(l => l.right === right && Math.abs(l.cy - w.cy) < a.h * .6); L ? L.w.push(w) : lines.push({ right, cy: w.cy, w: [w] }); }
+      const txt = l => l.w.sort((p, q) => p.x0 - q.x0).map(w => w.text).join(" ").trim(), names = lines.filter(l => !l.right && (side || l.cy < a.cy) && !DETAIL.test(txt(l)) && alpha(txt(l)) > 1), rest = lines.filter(l => !names.includes(l));
+      const pick = side ? names : names.slice(-2).filter((l, j, N) => j === N.length - 1 || N[N.length - 1].cy - l.cy < a.h * 1.9); return [pick.map(txt).join(" "), a.words.map(w => w.text).join(" ") + (a.wrap ? " back" : ""), ...rest.map(txt)].filter(Boolean).join("\n"); }).join("\n");
+  }
   function parseOffers(text, now) {
     const L = clean(text), out = []; let name = "", cur = null;
     const exp = l => { let m; if (/exp|end|valid|through|until|thru|截止|有效|到期/i.test(l)) { const d = findDate(l, now); if (d) return d.date; } if ((m = l.match(/(\d+)\s*(?:d\b|days?)\s*(?:left|remaining)?/i)) || (m = l.match(/剩\s*(\d+)\s*天/))) { const d = dt(now); d.setDate(d.getDate() + +m[1]); return iso(d); } return null; };
@@ -96,17 +125,17 @@
       if ((m = l.match(/(?:spend|purchase\s*of|满)\s*\$?(\d[\d,]*(?:\.\d\d)?)(?:\s*or\s*more)?.{0,40}?(?:earn|get|receive|back|返|减)\D{0,8}?\$?(\d[\d,]*(?:\.\d\d)?)(\s*%)?/i))) o = m[3] ? { type: "percent", rate: num(m[2]), minSpend: num(m[1]) } : { type: "fixed", minSpend: num(m[1]), fixed: num(m[2]) };
       else if ((m = l.match(/(\d{1,2}(?:\.\d+)?)\s*%\s*(?:cash\s*)?(?:back|off|返|statement)/i)) || (m = l.match(/返(?:现)?\s*(\d{1,2}(?:\.\d+)?)\s*%/))) o = { type: "percent", rate: num(m[1]) };
       else if ((m = l.match(/\$(\d+(?:\.\d\d)?)\s*(?:cash\s*)?(?:back|statement\s*credit)(?:.{0,20}\$(\d+(?:\.\d\d)?))?/i))) o = { type: "fixed", fixed: num(m[1]), minSpend: m[2] ? num(m[2]) : null };
-      const ms = !o && cur && !cur.minSpend && l.match(/(?:spend|minimum|min\.?|purchase)\D{0,14}\$(\d[\d,]*(?:\.\d\d)?)/i); if (ms) { cur.minSpend = num(ms[1]); continue; }
-      const e = exp(l), cap = l.match(/(?:up\s*to|max(?:imum)?(?:\s*of)?|最高)\s*\$?(\d[\d,]*(?:\.\d\d)?)/i);
+      const ms = !o && cur && !cur.minSpend && !/up\s*to|max/i.test(l) && l.match(/(?:spend|minimum|min\.?|purchase)\D{0,14}\$(\d[\d,]*(?:\.\d\d)?)/i); if (ms) { cur.minSpend = num(ms[1]); continue; }
+      const e = exp(l), cap = l.match(/(?:up\s*to(?:\s*a\s*total\s*of)?|max(?:imum)?(?:\s*of)?|最高)\s*\$?(\d[\d,]*(?:\.\d\d)?)(?![\d.]*\s*%)/i);
       if (o) { const own = tidy(l.slice(0, m.index).replace(/(earn|get|enjoy|up to)\s*$/i, "")); cur = { merchants: own && alpha(own) > 2 && !(name && key(own).endsWith(key(name))) ? own : name, low: [], ...o }; if (!cur.merchants) cur.low.push("商家"); out.push(cur); name = ""; }
       if (cap && cur && !(o && o.type === "fixed")) cur.maxBack = num(cap[1]);
       if (e && cur && !cur.end) cur.end = e;
-      if (cur && /online\s*only|only\s*online|仅限(?:网上|线上|官网)/i.test(l)) cur.where = "web"; else if (cur && /in[- ]?stores?\s*only|only\s*in[- ]?store|仅限(?:门店|店内)/i.test(l)) cur.where = "store";
+      if (cur && /online\s*only|only\s*online|仅限(?:网上|线上|官网)/i.test(l)) cur.where = "web"; else if (cur && /in[- ]?stores?\s*only|only\s*in[- ]?store|gas\s*pump\s*only|仅限(?:门店|店内)/i.test(l)) cur.where = "store";
       if (/\b(added|activated)\b|已激活|已添加/i.test(l) && cur) cur.activated = true;
       if (!o && !e && !cap) { const t = tidy(l); if (alpha(t) > 1 && !/^(add(ed)?( to card)?|activated?|new|expir.*|all offers|offers.*|see .*|view .*|online|in[- ]?store.*|details|terms.*)$/i.test(t)) name = t; }
     }
     out.forEach(o => { if (!o.end) o.low.push("有效期"); }); return out;
   }
-  const E = { isWeb, catOf, netOf, guessNet, takes, CATS, alias, say, bonusLeft, evalBuy, monthOf, r2, iso, dt, days, num, usd, m0, key, hit, guess, periodOf, live, rules, usage, baseOf, evalCard, compare, findDate, parseOffers };
+  const E = { isWeb, catOf, netOf, guessNet, takes, CATS, alias, say, bonusLeft, evalBuy, monthOf, r2, iso, dt, days, num, usd, m0, key, hit, guess, periodOf, live, rules, usage, baseOf, evalCard, compare, findDate, grid, columns, offerRows, parseOffers };
   g.Engine = E; if (typeof module !== "undefined") module.exports = E;
 })(typeof self !== "undefined" ? self : globalThis);

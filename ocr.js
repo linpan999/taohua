@@ -28,5 +28,17 @@
     for (let i = 0; i < a.length; i += 4) { let v = Math.max(0, Math.min(255, (a[i] - lo) * r)); if (inv) v = 255 - v; a[i] = a[i + 1] = a[i + 2] = v; a[i + 3] = 255; }
     x.putImageData(d, 0, 0); return c;
   }
-  g.OCR = { async read(file, zh, say) { const c = await canvas(file), w = await engine(zh, say); await w.setParameters({ tessedit_pageseg_mode: "6", preserve_interword_spaces: "1" }); const r = await w.recognize(c); return { text: r.data.text, conf: r.data.confidence }; } };
+  const boxes = d => (d.words || []).map(w => ({ text: w.text, x0: w.bbox.x0, y0: w.bbox.y0, x1: w.bbox.x1, y1: w.bbox.y1 }));
+  // 优惠列表：第一遍找出店名那一列，盖掉 logo 和箭头后再读一遍
+  async function offers(file, say) {
+    const c = await canvas(file), w = await engine(false, say), run = async (cv, m) => { await w.setParameters({ tessedit_pageseg_mode: m, preserve_interword_spaces: "1" }); return (await w.recognize(cv)).data; };
+    const d = await run(c, "6"), E = g.Engine; let bx = boxes(d), e = null; const sparse = async cv => run(cv, "11");
+    if (!E.columns(bx, c.width) || !E.grid(bx, c.width)) { e = boxes(await sparse(c)); if (E.grid(e, c.width) || !E.columns(bx, c.width)) bx = e; }
+    const mid = E.grid(bx, c.width), parts = mid ? [[0, mid], [mid, c.width]] : [[0, c.width]], out = [];
+    for (const [a, b] of parts) { const W = bx.filter(v => (v.x0 + v.x1) / 2 >= a && (v.x0 + v.x1) / 2 < b), col = E.columns(W, c.width);
+      const p = document.createElement("canvas"); p.width = Math.round(b - a); p.height = c.height; const x = p.getContext("2d"); x.drawImage(c, -a, 0); if (col && !mid) { const m = col.h * .35; x.fillStyle = "#fff"; x.fillRect(0, 0, Math.max(0, col.left - a - m), p.height); x.fillRect(col.right - a + m, 0, p.width, p.height); } else if (!mid) { out.push(E.offerRows(W)); continue; }
+      out.push(E.offerRows(boxes(await sparse(p)))); }
+    return { text: out.filter(Boolean).join("\n") || d.text, conf: d.confidence, head: d.text };
+  }
+  g.OCR = { offers, async read(file, zh, say) { const c = await canvas(file), w = await engine(zh, say); await w.setParameters({ tessedit_pageseg_mode: "6", preserve_interword_spaces: "1" }); const r = await w.recognize(c); return { text: r.data.text, conf: r.data.confidence }; } };
 })(self);

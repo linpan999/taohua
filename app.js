@@ -203,7 +203,8 @@ const V = {
   }
 };
 const pickOf = c => { const P = E.rules({ ...S, offers: [] }, { ...K, quarters: [], deals: [] }, c).filter(p => p.kind === "perm" && (p.rate || p.pick)); return P.length ? `<br>${P.slice(0, 4).map(p => esc(p.pick ? `自选类别：${p.picked || "还没选"} ${p.rate}%` : `${p.name.replace(/（.*?）/g, "")} ${p.rate}%`)).join(" · ")}` : ""; };
-const same = d => S.offers.find(o => o.cardId === d.cardId && E.key(o.merchants) && E.key(o.merchants) === E.key(d.merchants) && (!o.end || o.end >= now()));
+const same = d => { // 同一张卡、同一家店才算同一条；油枪、店内、网上是不同的优惠，不能互相覆盖
+  const k = x => E.key(E.alias(x.merchants)), L = S.offers.filter(o => o.cardId === d.cardId && k(o) && k(o) === k(d) && (!o.end || o.end >= now())), w = E.whereOf(d); return L.find(o => E.whereOf(o) === w) || (w ? L.find(o => !E.whereOf(o)) : L.length === 1 ? L[0] : undefined); };
 const placeBtns = (o, i) => { const gas = o.cat === "加油" && !o.web, L = gas ? [["p", "油枪加油", !o.inside], ["s", "进店买东西", !!o.inside]] : [["0", "门店", !o.web], ["1", "网上", !!o.web]]; return L.map(([k, n, on]) => `<button data-a="place" data-i="${i}" data-w="${k}" class="${on ? "on" : ""}" aria-pressed="${on}">${n}</button>`).join(""); };
 const pickCat = o => E.catOf(o.merchant, !!o.web) || ((o.merchant || "").trim() && !o.web && o.cat === "网购" ? "其他" : "");
 const autoWeb = o => { if (E.isWeb(o.merchant)) o.web = true; else if (!o.webSet) o.web = false; };

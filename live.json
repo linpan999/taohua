@@ -1,21 +1,21 @@
 {
  "v": 1,
- "at": "2026-12-20T11:50:23.192Z",
+ "at": "2026-12-21T11:59:56.476Z",
  "status": [
   {
    "name": "Doctor of Credit",
    "ok": true,
-   "at": "2026-12-20T11:50:23.192Z"
+   "at": "2026-12-21T11:59:56.476Z"
   },
   {
    "name": "Frequent Miler",
    "ok": true,
-   "at": "2026-12-20T11:50:23.192Z"
+   "at": "2026-12-21T11:59:56.476Z"
   },
   {
    "name": "Chase 季度公告",
    "ok": true,
-   "at": "2026-12-20T11:50:23.192Z"
+   "at": "2026-12-21T11:59:56.476Z"
   }
  ],
  "quarters": [
@@ -95,7 +95,7 @@
    "rate": 30,
    "end": "",
    "targeted": false,
-   "title": "30% or 25X at Get Your Guide via Capital One Shopping / Offers",
+   "title": "(EXPIRED) 30% or 25X at Get Your Guide via Capital One Shopping / Offers",
    "src": "https://frequentmiler.com/25x-at-get-your-guide-via-capital-one-shopping-offers/",
    "srcName": "Frequent Miler",
    "at": "2026-12-18"

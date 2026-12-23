@@ -21,6 +21,7 @@ input,select,textarea{width:100%;min-height:48px;font-size:16px;border:1px solid
 .n,.big{font-family:ui-rounded,"SF Pro Rounded",system-ui,"PingFang SC",sans-serif;font-variant-numeric:tabular-nums}.m{color:var(--mute);font-size:14px}.good{color:var(--good)}.warn{color:var(--warn)}.bad{color:var(--bad)}a{color:var(--pri)}
 .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.sp{justify-content:space-between}[hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.xrow{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) auto;gap:8px;align-items:end}.xrow:has(input[data-x$=".merchants"]){grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,.8fr) auto}.xrow button.t{min-height:48px;font-size:22px}.memo{display:block;margin-top:6px;font-size:14px;color:var(--ink);background:var(--soft);border-radius:12px;padding:8px 11px;white-space:pre-line;overflow-wrap:anywhere}textarea{min-height:96px;resize:vertical}
 </style></head><body>
 <style>
 main{max-width:760px;margin:0 auto;padding:calc(24px + env(safe-area-inset-top,0px)) 16px calc(120px + env(safe-area-inset-bottom,0px));display:grid;gap:26px;align-content:start;animation:up .35s ease-out}@keyframes up{from{opacity:0;transform:translateY(12px)}}

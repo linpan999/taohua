@@ -1,21 +1,21 @@
 {
  "v": 1,
- "at": "2026-12-22T11:58:56.131Z",
+ "at": "2026-12-23T11:57:48.811Z",
  "status": [
   {
    "name": "Doctor of Credit",
    "ok": true,
-   "at": "2026-12-22T11:58:56.131Z"
+   "at": "2026-12-23T11:57:48.811Z"
   },
   {
    "name": "Frequent Miler",
    "ok": true,
-   "at": "2026-12-22T11:58:56.131Z"
+   "at": "2026-12-23T11:57:48.811Z"
   },
   {
    "name": "Chase 季度公告",
    "ok": true,
-   "at": "2026-12-22T11:58:56.131Z"
+   "at": "2026-12-23T11:57:48.811Z"
   }
  ],
  "quarters": [
@@ -69,6 +69,37 @@
   }
  ],
  "leads": [
+  {
+   "kind": "offer",
+   "banks": [
+    "Chase"
+   ],
+   "merchants": "Turkish Airlines",
+   "type": "fixed",
+   "fixed": 50,
+   "minSpend": 1000,
+   "end": "",
+   "targeted": false,
+   "title": "Turkish Airlines Chase Offer: Get $50 back when spending $1,000",
+   "src": "https://frequentmiler.com/turkish-airlines-chase-offer-get-50-back-when-spending-1000/",
+   "srcName": "Frequent Miler",
+   "at": "2026-12-23"
+  },
+  {
+   "kind": "offer",
+   "banks": [
+    "Capital One"
+   ],
+   "merchants": "Ace Hardware",
+   "type": "percent",
+   "rate": 40,
+   "end": "",
+   "targeted": false,
+   "title": "Capital One Shopping/Offers: Up to 40% Back at Ace Hardware",
+   "src": "https://www.doctorofcredit.com/capital-one-shopping-offers-up-to-40-back-at-ace-hardware/",
+   "srcName": "Doctor of Credit",
+   "at": "2026-12-22"
+  },
   {
    "kind": "offer",
    "banks": [

@@ -1,21 +1,21 @@
 {
  "v": 1,
- "at": "2026-12-29T11:59:29.002Z",
+ "at": "2026-12-30T11:56:58.482Z",
  "status": [
   {
    "name": "Doctor of Credit",
    "ok": true,
-   "at": "2026-12-29T11:59:29.002Z"
+   "at": "2026-12-30T11:56:58.482Z"
   },
   {
    "name": "Frequent Miler",
    "ok": true,
-   "at": "2026-12-29T11:59:29.002Z"
+   "at": "2026-12-30T11:56:58.482Z"
   },
   {
    "name": "Chase 季度公告",
    "ok": true,
-   "at": "2026-12-29T11:59:29.002Z"
+   "at": "2026-12-30T11:56:58.482Z"
   }
  ],
  "quarters": [
@@ -69,6 +69,52 @@
   }
  ],
  "leads": [
+  {
+   "kind": "offer",
+   "banks": [
+    "Amex"
+   ],
+   "merchants": "BBC.com",
+   "type": "fixed",
+   "fixed": 49.99,
+   "minSpend": 49.99,
+   "end": "2026-12-31",
+   "targeted": false,
+   "title": "AmEx Offers: BBC.com, Spend $49.99 & Get $49.99 Back",
+   "src": "https://www.doctorofcredit.com/amex-offers-bbc-com-spend-49-99-get-49-99-back/",
+   "srcName": "Doctor of Credit",
+   "at": "2026-12-29"
+  },
+  {
+   "kind": "offer",
+   "banks": [
+    "Capital One"
+   ],
+   "merchants": "Giftcards.com",
+   "type": "percent",
+   "rate": 10,
+   "end": "",
+   "targeted": false,
+   "title": "Capital One Shopping/Offers: up to 10% Back On Giftcards.com",
+   "src": "https://www.doctorofcredit.com/capital-one-shopping-3-10-back-on-giftcards-com/",
+   "srcName": "Doctor of Credit",
+   "at": "2026-12-29"
+  },
+  {
+   "kind": "offer",
+   "banks": [
+    "Capital One"
+   ],
+   "merchants": "Giftcards.com",
+   "type": "percent",
+   "rate": 10,
+   "end": "",
+   "targeted": false,
+   "title": "Capital One Shopping/Offers: Earn 10%/10X at Giftcards.com",
+   "src": "https://frequentmiler.com/capital-one-shopping-offers-earn-10-10x-at-giftcards-com/",
+   "srcName": "Frequent Miler",
+   "at": "2026-12-29"
+  },
   {
    "kind": "offer",
    "banks": [

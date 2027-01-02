@@ -1,21 +1,21 @@
 {
  "v": 1,
- "at": "2027-01-01T11:56:52.231Z",
+ "at": "2027-01-02T11:49:56.165Z",
  "status": [
   {
    "name": "Doctor of Credit",
    "ok": true,
-   "at": "2027-01-01T11:56:52.231Z"
+   "at": "2027-01-02T11:49:56.165Z"
   },
   {
    "name": "Frequent Miler",
    "ok": true,
-   "at": "2027-01-01T11:56:52.231Z"
+   "at": "2027-01-02T11:49:56.165Z"
   },
   {
    "name": "Chase 季度公告",
    "ok": true,
-   "at": "2027-01-01T11:56:52.231Z"
+   "at": "2027-01-02T11:49:56.165Z"
   }
  ],
  "quarters": [
@@ -42,33 +42,32 @@
    "src": "https://media.chase.com/news/chase-freedom-2027-q1-categories",
    "srcName": "Chase",
    "checked": "2026-12-19"
-  },
-  {
-   "key": "chase-2026q4",
-   "tpl": [
-    "cff",
-    "cf"
-   ],
-   "name": "第四季：超市、餐饮、American Red Cross",
-   "cats": [
-    "超市",
-    "餐饮"
-   ],
-   "merchants": "American Red Cross",
-   "exclude": "Walmart, Target",
-   "rate": 4,
-   "mode": "add",
-   "cap": 1500,
-   "start": "2026-10-01",
-   "end": "2026-12-31",
-   "actBy": "2026-12-14",
-   "note": "共 5%。自动读自 Chase 公告，细则以公告为准。",
-   "src": "https://media.chase.com/news/chase-freedom-2026-q4-categories",
-   "srcName": "Chase",
-   "checked": "2026-12-19"
   }
  ],
  "leads": [
+  {
+   "kind": "offer",
+   "banks": [
+    "Chase"
+   ],
+   "merchants": "Great Wolf Lodge",
+   "type": "percent",
+   "rate": 15,
+   "end": "",
+   "targeted": true,
+   "title": "Get 15% back at Great Wolf Lodge with targeted Chase Offer",
+   "src": "https://frequentmiler.com/get-15-back-at-great-wolf-lodge-with-targeted-chase-offer/",
+   "srcName": "Frequent Miler",
+   "at": "2027-01-01"
+  },
+  {
+   "kind": "quarter",
+   "banks": [],
+   "title": "Q1 2027 activation links for cards offering 5% in rotating categories",
+   "src": "https://frequentmiler.com/q1-2027-activation-links-for-cards-offering-5-in-rotating-categories/",
+   "srcName": "Frequent Miler",
+   "at": "2027-01-01"
+  },
   {
    "kind": "offer",
    "banks": [
